@@ -14,6 +14,7 @@ import (
 	"COMUNITARIO/internal/auth"
 	"COMUNITARIO/internal/comentarios/servicio"
 	"COMUNITARIO/internal/modelos"
+	"COMUNITARIO/internal/pruebas"
 )
 
 const origenDePrueba = "http://localhost:5173"
@@ -35,7 +36,7 @@ func tokenDe(t *testing.T, id uint, login, rol string) string {
 // la ruta /ws. Devuelve su dirección ws:// y los avisos, para enviar.
 func servidorDeAvisos(t *testing.T) (string, *Avisos) {
 	t.Helper()
-	avisos := NuevosAvisos(secretoDePrueba, origenDePrueba)
+	avisos := NuevosAvisos(secretoDePrueba, origenDePrueba, modelos.RolModerador)
 	srv := httptest.NewServer(http.HandlerFunc(avisos.Conectar))
 	t.Cleanup(srv.Close)
 	return "ws" + strings.TrimPrefix(srv.URL, "http") + "/ws", avisos
@@ -105,5 +106,58 @@ func TestElAvisoLlegaSoloAlDueno(t *testing.T) {
 	var ajeno servicio.Aviso
 	if err := wsjson.Read(ctxEva, eva, &ajeno); err == nil {
 		t.Fatalf("a eva le llegó un aviso de jose: %+v", ajeno)
+	}
+}
+
+// leer espera un aviso en la conexión durante el tiempo dado.
+func leer(c *websocket.Conn, espera time.Duration) (servicio.Aviso, error) {
+	ctx, cancelar := context.WithTimeout(context.Background(), espera)
+	defer cancelar()
+	var av servicio.Aviso
+	err := wsjson.Read(ctx, c, &av)
+	return av, err
+}
+
+// Reto: al crear un comentario, los moderadores conectados lo reciben; los
+// miembros no, tampoco quien lo creó. El servicio solo pide «avisa a quienes
+// administran»: el rol lo sacan Avisos del token y main.go de la configuración.
+func TestRetoAvisaALosQueAdministran(t *testing.T) {
+	url, avisos := servidorDeAvisos(t)
+	f := pruebas.Nuevo(func(s string) string { return s })
+	svc := servicio.Nuevo(f)
+	svc.AvisarCon(avisos)
+
+	abrir := func(id uint, login, rol string) *websocket.Conn {
+		c, _, err := conectar(t, url, tokenDe(t, id, login, rol), origenDePrueba)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { c.CloseNow() })
+		return c
+	}
+	luis := abrir(2, "luis", modelos.RolModerador)
+	marta := abrir(4, "marta", modelos.RolModerador) // otra moderadora
+	jose := abrir(1, "jose", modelos.RolMiembro)     // quien crea el comentario
+	eva := abrir(3, "eva", modelos.RolMiembro)
+	time.Sleep(100 * time.Millisecond) // que las cuatro queden suscritas
+
+	creado, err := svc.Crear(1, "comentario nuevo de jose", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for nombre, mod := range map[string]*websocket.Conn{"luis": luis, "marta": marta} {
+		av, err := leer(mod, 2*time.Second)
+		if err != nil {
+			t.Fatalf("a %s (moderador) no le llegó el aviso: %v", nombre, err)
+		}
+		if av.Tipo != "comentario_nuevo" || av.ID != creado.ID {
+			t.Fatalf("a %s le llegó %+v y se esperaba comentario_nuevo del %d", nombre, av, creado.ID)
+		}
+	}
+	for nombre, miembro := range map[string]*websocket.Conn{"jose": jose, "eva": eva} {
+		if av, err := leer(miembro, 500*time.Millisecond); err == nil {
+			t.Fatalf("a %s (miembro) le llegó un aviso que no es suyo: %+v", nombre, av)
+		}
 	}
 }

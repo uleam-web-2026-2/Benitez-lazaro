@@ -14,47 +14,72 @@ import (
 	"COMUNITARIO/internal/comentarios/servicio"
 )
 
-// Avisos guarda, por persona, los canales de sus conexiones abiertas.
-// Una persona puede tener varias: el celular y la computadora.
+// conexion es un WebSocket abierto: su canal y el rol con que se abrió.
+type conexion struct {
+	rol   string
+	canal chan servicio.Aviso
+}
+
+// Avisos guarda, por persona, sus conexiones abiertas (el celular y la
+// computadora, por ejemplo), cada una con el rol que traía su token.
 type Avisos struct {
-	secreto []byte
-	origen  string // el front que puede abrir el WebSocket
-	mu      sync.Mutex
-	canales map[string][]chan servicio.Aviso
+	secreto  []byte
+	origen   string // el front que puede abrir el WebSocket
+	rolAdmin string // el rol que administra: lo decide main.go, no el servicio
+	mu       sync.Mutex
+	conex    map[string][]conexion
 }
 
-func NuevosAvisos(secreto []byte, origen string) *Avisos {
-	return &Avisos{secreto: secreto, origen: origen, canales: map[string][]chan servicio.Aviso{}}
+func NuevosAvisos(secreto []byte, origen, rolAdmin string) *Avisos {
+	return &Avisos{secreto: secreto, origen: origen, rolAdmin: rolAdmin, conex: map[string][]conexion{}}
 }
 
-func (a *Avisos) Suscribir(quien string) chan servicio.Aviso {
+func (a *Avisos) Suscribir(quien, rol string) chan servicio.Aviso {
 	c := make(chan servicio.Aviso, 8)
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.canales[quien] = append(a.canales[quien], c)
+	a.conex[quien] = append(a.conex[quien], conexion{rol: rol, canal: c})
 	return c
 }
 
 func (a *Avisos) Quitar(quien string, c chan servicio.Aviso) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	lista := a.canales[quien]
+	lista := a.conex[quien]
 	for i := range lista {
-		if lista[i] == c {
-			a.canales[quien] = append(lista[:i], lista[i+1:]...)
+		if lista[i].canal == c {
+			a.conex[quien] = append(lista[:i], lista[i+1:]...)
 			return
 		}
 	}
 }
 
-// Enviar escribe solo en los canales de quien. Cumple servicio.Avisador.
+func entregar(c chan servicio.Aviso, av servicio.Aviso) {
+	select {
+	case c <- av:
+	default: // conexión lenta: se pierde este aviso
+	}
+}
+
+// Enviar escribe solo en las conexiones de quien. Cumple servicio.Avisador.
 func (a *Avisos) Enviar(quien string, av servicio.Aviso) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	for _, c := range a.canales[quien] {
-		select {
-		case c <- av:
-		default: // conexión lenta: se pierde este aviso
+	for _, c := range a.conex[quien] {
+		entregar(c.canal, av)
+	}
+}
+
+// EnviarAAdministradores escribe solo en las conexiones del rol que administra.
+// Cumple servicio.Avisador: el servicio no sabe cuál rol es.
+func (a *Avisos) EnviarAAdministradores(av servicio.Aviso) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, lista := range a.conex {
+		for _, c := range lista {
+			if c.rol == a.rolAdmin {
+				entregar(c.canal, av)
+			}
 		}
 	}
 }
@@ -75,7 +100,7 @@ func (a *Avisos) Conectar(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.CloseNow()
 	quien := servicio.LlaveAviso(c.UsuarioID)
-	canal := a.Suscribir(quien)
+	canal := a.Suscribir(quien, c.Rol) // el rol sale del token, firmado por el servidor
 	defer a.Quitar(quien, canal)
 	ctx := conn.CloseRead(context.Background()) // este WebSocket solo envía
 	for {

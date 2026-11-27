@@ -11,6 +11,7 @@ import (
 type avisadorFalso struct {
 	quien  []string
 	avisos []servicio.Aviso
+	admin  []servicio.Aviso
 }
 
 func (a *avisadorFalso) Enviar(quien string, av servicio.Aviso) {
@@ -45,5 +46,26 @@ func TestTransicionProhibidaNoAvisa(t *testing.T) {
 	}
 	if len(av.quien) != 0 {
 		t.Fatalf("no cambió nada y se avisó a %v", av.quien)
+	}
+}
+
+func (a *avisadorFalso) EnviarAAdministradores(av servicio.Aviso) {
+	a.admin = append(a.admin, av)
+}
+
+// Crear un comentario avisa a quienes administran, y a nadie en particular.
+func TestCrearAvisaALosQueAdministran(t *testing.T) {
+	s, _ := nuevo()
+	av := &avisadorFalso{}
+	s.AvisarCon(av)
+	c, err := s.Crear(1, "comentario nuevo", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(av.admin) != 1 || av.admin[0].Tipo != "comentario_nuevo" || av.admin[0].ID != c.ID {
+		t.Fatalf("se esperaba un aviso comentario_nuevo del %d y llegó %+v", c.ID, av.admin)
+	}
+	if len(av.quien) != 0 {
+		t.Fatalf("no se le debe avisar a nadie en particular: %v", av.quien)
 	}
 }

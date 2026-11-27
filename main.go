@@ -13,6 +13,7 @@ import (
 	"COMUNITARIO/internal/comentarios/handler"
 	"COMUNITARIO/internal/comentarios/repositorio"
 	"COMUNITARIO/internal/comentarios/servicio"
+	"COMUNITARIO/internal/modelos"
 	"COMUNITARIO/internal/transporte"
 
 	"github.com/joho/godotenv"
@@ -42,7 +43,7 @@ func main() {
 	repo := repositorio.NuevoSqlc(repoGorm, conexion)
 	svc := servicio.Nuevo(repo)
 	// Los avisos: el servicio avisa al dueño del comentario cuando cambia su estado.
-	avisos := transporte.NuevosAvisos([]byte(secreto), api.OrigenFront)
+	avisos := transporte.NuevosAvisos([]byte(secreto), api.OrigenFront, modelos.RolModerador)
 	svc.AvisarCon(avisos)
 	h := &handler.Manejador{Servicio: svc}
 	a := &auth.Manejador{Cuentas: repoGorm, Secreto: []byte(secreto), Vida: time.Hour}

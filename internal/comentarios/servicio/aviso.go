@@ -14,6 +14,9 @@ type Aviso struct {
 // si el aviso sale por WebSocket, por SSE o por correo: solo dice a quién y qué.
 type Avisador interface {
 	Enviar(quien string, av Aviso)
+	// EnviarAAdministradores avisa a quienes administran. El servicio no sabe qué
+	// rol es ese ni cómo llega el aviso: eso lo decide quien implementa Avisador.
+	EnviarAAdministradores(av Aviso)
 }
 
 // AvisarCon conecta los avisos. Sin llamarla, el servicio funciona igual, sin

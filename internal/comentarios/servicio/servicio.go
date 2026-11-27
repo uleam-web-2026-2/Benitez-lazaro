@@ -83,6 +83,10 @@ func (s *Servicio) Crear(usuarioID uint, texto string, categoriaID *uint) (*mode
 	if err := s.Repo.CrearComentario(c); err != nil {
 		return nil, err
 	}
+	// Después de guardar: les avisamos a quienes administran que hay uno nuevo.
+	if s.avisos != nil {
+		s.avisos.EnviarAAdministradores(Aviso{Tipo: "comentario_nuevo", ID: c.ID, Estado: c.Estado})
+	}
 	return c, nil
 }
 
