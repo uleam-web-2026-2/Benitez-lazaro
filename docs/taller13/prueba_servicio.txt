@@ -1,0 +1,6 @@
+=== RUN   TestCambiarEstadoAvisaAlDueno
+--- PASS: TestCambiarEstadoAvisaAlDueno (0.00s)
+=== RUN   TestTransicionProhibidaNoAvisa
+--- PASS: TestTransicionProhibidaNoAvisa (0.00s)
+PASS
+ok  	COMUNITARIO/internal/comentarios/servicio	1.696s
