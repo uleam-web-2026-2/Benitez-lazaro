@@ -15,12 +15,16 @@ import (
 	"github.com/go-chi/httprate"
 )
 
-func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte) http.Handler {
+// OrigenFront es el único front que puede leer las respuestas (CORS) y abrir el
+// WebSocket. Se escribe una vez, igual que en la barra del navegador.
+const OrigenFront = "http://localhost:5173"
+
+func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte, ws http.HandlerFunc) http.Handler {
 	r := chi.NewRouter()
 	// CORS arriba de todo: responde las peticiones previas (OPTIONS), que no tienen
 	// manejador. Minimo privilegio: se nombra el front, no "*".
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins: []string{"http://localhost:5173"},
+		AllowedOrigins: []string{OrigenFront},
 		AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
 		AllowedHeaders: []string{"Authorization", "Content-Type"},
 		MaxAge:         300,
@@ -30,6 +34,12 @@ func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte) http.Handle
 
 	// Pública, pero con límite: 5 intentos por minuto por IP. El sexto, 429.
 	r.With(httprate.LimitBy(5, time.Minute, porIP)).Post("/login", a.Login)
+
+	// El WebSocket va FUERA del guardia: el navegador no deja poner Authorization,
+	// así que el token va en la dirección y lo revisa Conectar antes de Accept.
+	if ws != nil {
+		r.Get("/ws", ws)
+	}
 
 	r.Group(func(r chi.Router) {
 		r.Use(auth.Autenticar(secreto)) // desde aquí: pide token (401)

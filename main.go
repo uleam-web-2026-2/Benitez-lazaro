@@ -13,6 +13,7 @@ import (
 	"COMUNITARIO/internal/comentarios/handler"
 	"COMUNITARIO/internal/comentarios/repositorio"
 	"COMUNITARIO/internal/comentarios/servicio"
+	"COMUNITARIO/internal/transporte"
 
 	"github.com/joho/godotenv"
 )
@@ -39,7 +40,11 @@ func main() {
 	// Taller 10: el servicio recibe el adaptador sqlc (hereda de GORM lo demás).
 	// Para volver a GORM puro basta cambiar a: servicio.Nuevo(repoGorm)
 	repo := repositorio.NuevoSqlc(repoGorm, conexion)
-	h := &handler.Manejador{Servicio: servicio.Nuevo(repo)}
+	svc := servicio.Nuevo(repo)
+	// Los avisos: el servicio avisa al dueño del comentario cuando cambia su estado.
+	avisos := transporte.NuevosAvisos([]byte(secreto), api.OrigenFront)
+	svc.AvisarCon(avisos)
+	h := &handler.Manejador{Servicio: svc}
 	a := &auth.Manejador{Cuentas: repoGorm, Secreto: []byte(secreto), Vida: time.Hour}
 
 	puerto := os.Getenv("PORT")
@@ -47,5 +52,5 @@ func main() {
 		puerto = "8080"
 	}
 	fmt.Println("Servidor comunitario corriendo en http://localhost:" + puerto)
-	log.Fatal(http.ListenAndServe(":"+puerto, api.Router(h, a, []byte(secreto))))
+	log.Fatal(http.ListenAndServe(":"+puerto, api.Router(h, a, []byte(secreto), avisos.Conectar)))
 }
