@@ -1,0 +1,10 @@
+     rolname     | rolsuper | rolcreaterole | rolcreatedb 
+-----------------+----------+---------------+-------------
+ comunitario_api | f        | f             | f
+(1 row)
+
+ es_superusuario_neon 
+----------------------
+ f
+(1 row)
+
