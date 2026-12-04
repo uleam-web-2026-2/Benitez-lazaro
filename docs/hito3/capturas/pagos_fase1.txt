@@ -1,0 +1,33 @@
+clave de jose: 
+clave de luis: 
+tokens: 185 188 (deben ser numeros grandes, no 0)
+{"id":10,"usuario_id":1,"categoria_id":null,"texto":"Panader�a abierta hasta tarde","estado":"pendiente","moderador_id":null,"creado":"2026-12-04T04:49:08.029865265Z","actualizado":"2026-12-04T04:49:08.029865265Z"}
+comentario 10
+{"id":10,"usuario_id":1,"categoria_id":null,"texto":"Panader�a abierta hasta tarde","estado":"aprobado","moderador_id":2,"creado":"2026-12-04T04:49:08.029865Z","actualizado":"2026-12-04T04:49:08.221529943Z"}
+
+--- 202 pendiente
+{"comentario_id":10,"estado":"pendiente","monto":500,"cupon":"AYUDA20","monto_cobrado":0,"motivo":""}
+
+HTTP 202
+--- 409 segundo pago
+ese comentario ya tiene un pago en curso o ya fue aprobado
+
+HTTP 409
+--- 403 pago de otro
+solo el dueño del comentario puede pagar por destacarlo
+
+HTTP 403
+--- 422 sin tarjeta
+la tarjeta es obligatoria
+
+HTTP 422
+--- GET estado
+{"comentario_id":10,"estado":"pendiente","monto":500,"cupon":"AYUDA20","monto_cobrado":0,"motivo":""}
+
+HTTP 200
+ id |     tema     |                                                    cuerpo                                                    | procesado_en 
+----+--------------+--------------------------------------------------------------------------------------------------------------+--------------
+  2 | cobro.pedido | {"clave": "pago-10-1796359748372087093", "cupon": "AYUDA20", "monto": 500, "tarjeta": "4242 4242 4242 4242"} | 
+  1 | cobro.pedido | {"clave": "pago-9-1796359688573079827", "cupon": "AYUDA20", "monto": 500, "tarjeta": "4242 4242 4242 4242"}  | 
+(2 rows)
+
