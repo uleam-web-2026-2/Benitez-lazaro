@@ -59,6 +59,7 @@ func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte, ws http.Han
 
 	// Pública, pero con límite: 5 intentos por minuto por IP. El sexto, 429.
 	r.With(httprate.LimitBy(5, time.Minute, porIP)).Post("/login", a.Login)
+	r.With(httprate.LimitBy(10, time.Minute, porIP)).Post("/registro", a.Registro)
 
 	// El WebSocket va FUERA del guardia: el navegador no deja poner Authorization,
 	// así que el token va en la dirección y lo revisa Conectar antes de Accept.

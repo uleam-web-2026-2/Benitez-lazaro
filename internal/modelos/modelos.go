@@ -44,13 +44,15 @@ type Negocio struct {
 
 // 2. Usuario: persona de la comunidad de un negocio (miembro o moderador).
 type Usuario struct {
-	ID         uint      `gorm:"primaryKey" json:"id"`
-	NegocioID  uint      `gorm:"not null;index" json:"negocio_id"`
-	Nombre     string    `gorm:"not null" json:"nombre"`
-	Correo     string    `gorm:"not null;uniqueIndex" json:"correo"`
-	Rol        string    `gorm:"not null;default:miembro" json:"rol"`
-	Reputacion int       `gorm:"not null;default:0" json:"reputacion"`
-	Creado     time.Time `json:"creado"`
+	ID             uint      `gorm:"primaryKey" json:"id"`
+	NegocioID      uint      `gorm:"not null;index" json:"negocio_id"`
+	Nombre         string    `gorm:"not null" json:"nombre"`
+	Correo         string    `gorm:"not null;uniqueIndex" json:"correo"`
+	Rol            string    `gorm:"not null;default:miembro" json:"rol"`
+	Reputacion     int       `gorm:"not null;default:0" json:"reputacion"`
+	Origen         string    `gorm:"size:30;not null;default:directo" json:"-"`
+	AceptaContacto bool      `gorm:"not null;default:false" json:"-"`
+	Creado         time.Time `json:"creado"`
 
 	Comentarios []Comentario     `json:"comentarios,omitempty"`
 	Puntos      []Punto          `json:"puntos,omitempty"`
@@ -121,7 +123,7 @@ type UsuarioMedalla struct {
 
 // Todas devuelve las tablas en orden de migración (padres primero).
 func Todas() []any {
-	return []any{&Negocio{}, &Usuario{}, &Cuenta{}, &Categoria{}, &Comentario{}, &Punto{}, &Medalla{}, &UsuarioMedalla{}}
+	return []any{&Negocio{}, &Usuario{}, &Cuenta{}, &Categoria{}, &Comentario{}, &Punto{}, &Medalla{}, &UsuarioMedalla{}, &Evento{}}
 }
 
 // TodasAlReves sirve para borrar tablas (hijas primero).

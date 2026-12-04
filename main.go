@@ -46,7 +46,7 @@ func main() {
 	avisos := transporte.NuevosAvisos([]byte(secreto), api.OrigenFront, modelos.RolModerador)
 	svc.AvisarCon(avisos)
 	h := &handler.Manejador{Servicio: svc}
-	a := &auth.Manejador{Cuentas: repoGorm, Secreto: []byte(secreto), Vida: time.Hour}
+	a := &auth.Manejador{Cuentas: repoGorm, Registros: repositorio.NuevoRegistros(db), Secreto: []byte(secreto), Vida: time.Hour}
 
 	puerto := os.Getenv("PORT")
 	if puerto == "" {
