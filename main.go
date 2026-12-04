@@ -44,6 +44,7 @@ func main() {
 	svc := servicio.Nuevo(repo)
 	// Los avisos: el servicio avisa al dueño del comentario cuando cambia su estado.
 	avisos := transporte.NuevosAvisos([]byte(secreto), api.OrigenFront, modelos.RolModerador)
+	avisos.PermitirOrigenes(api.Origenes()...) // los mismos fronts que CORS
 	svc.AvisarCon(avisos)
 	h := &handler.Manejador{Servicio: svc}
 	a := &auth.Manejador{Cuentas: repoGorm, Registros: repositorio.NuevoRegistros(db), Secreto: []byte(secreto), Vida: time.Hour}

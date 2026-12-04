@@ -4,6 +4,7 @@ package transporte
 import (
 	"context"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,8 +25,9 @@ type conexion struct {
 // computadora, por ejemplo), cada una con el rol que traía su token.
 type Avisos struct {
 	secreto  []byte
-	origen   string // el front que puede abrir el WebSocket
-	rolAdmin string // el rol que administra: lo decide main.go, no el servicio
+	origen   string   // el front que puede abrir el WebSocket
+	extra    []string // otros fronts que pueden abrir el WebSocket (el sitio publicado)
+	rolAdmin string   // el rol que administra: lo decide main.go, no el servicio
 	mu       sync.Mutex
 	conex    map[string][]conexion
 }
@@ -93,7 +95,7 @@ func (a *Avisos) Conectar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
-		OriginPatterns: []string{a.origen}, // el mismo origen que CORS
+		OriginPatterns: append([]string{a.origen}, a.extra...), // el mismo origen que CORS
 	})
 	if err != nil {
 		return // Accept ya respondió el error (403 si el origen no es el permitido)
@@ -112,5 +114,13 @@ func (a *Avisos) Conectar(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+	}
+}
+
+// PermitirOrigenes agrega los fronts que también pueden abrir el WebSocket (el sitio
+// publicado). Se escriben como en ORIGENES_PERMITIDOS: con https:// y sin barra final.
+func (a *Avisos) PermitirOrigenes(origenes ...string) {
+	for _, o := range origenes {
+		a.extra = append(a.extra, o, strings.TrimPrefix(strings.TrimPrefix(o, "https://"), "http://"))
 	}
 }
