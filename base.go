@@ -53,8 +53,14 @@ func abrir(migrar, reset bool) *gorm.DB {
 	if err := semilla.Sembrar(db); err != nil {
 		log.Fatal("Fallo la semilla: ", err)
 	}
+	if err := crearCola(db); err != nil {
+		log.Fatal("Fallo al crear la cola: ", err)
+	}
 	if err := darPermisos(db, os.Getenv("APP_DB_USER"), os.Getenv("APP_DB_PASSWORD")); err != nil {
 		log.Fatal("Fallo al dar permisos: ", err)
+	}
+	if err := darPermisosPagos(db, os.Getenv("APP_DB_USER")); err != nil {
+		log.Fatal("Fallo al dar permisos de pagos: ", err)
 	}
 	fmt.Println("Migración lista. Ahora se arranca la API sin -migrar.")
 	os.Exit(0)

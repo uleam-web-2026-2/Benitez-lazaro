@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"log"
@@ -10,6 +11,7 @@ import (
 
 	"COMUNITARIO/internal/api"
 	"COMUNITARIO/internal/auth"
+	"COMUNITARIO/internal/cola"
 	"COMUNITARIO/internal/comentarios/handler"
 	"COMUNITARIO/internal/comentarios/repositorio"
 	"COMUNITARIO/internal/comentarios/servicio"
@@ -46,6 +48,9 @@ func main() {
 	avisos := transporte.NuevosAvisos([]byte(secreto), api.OrigenFront, modelos.RolModerador)
 	avisos.PermitirOrigenes(api.Origenes()...) // los mismos fronts que CORS
 	svc.AvisarCon(avisos)
+	// Pagos: la API pide el cobro por la cola y escucha la respuesta, sin llamar a pagos por HTTP.
+	svc.PagarCon(repositorio.NuevoPagos(db))
+	go cola.Escuchar(context.Background(), conexion, servicio.TemaCobroResuelto, 2*time.Second, handler.AtenderCobros(svc))
 	h := &handler.Manejador{Servicio: svc}
 	a := &auth.Manejador{Cuentas: repoGorm, Registros: repositorio.NuevoRegistros(db), Secreto: []byte(secreto), Vida: time.Hour}
 
