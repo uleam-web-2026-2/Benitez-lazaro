@@ -3,6 +3,8 @@ package api
 
 import (
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
 	"COMUNITARIO/internal/auth"
@@ -15,22 +17,45 @@ import (
 	"github.com/go-chi/httprate"
 )
 
-// OrigenFront es el único front que puede leer las respuestas (CORS) y abrir el
-// WebSocket. Se escribe una vez, igual que en la barra del navegador.
+// OrigenFront es el front de su máquina. Es el valor por defecto de
+// ORIGENES_PERMITIDOS y el origen con el que se abre el WebSocket.
 const OrigenFront = "http://localhost:5173"
+
+// Origenes devuelve los fronts que pueden leer las respuestas (CORS). Salen de la
+// variable ORIGENES_PERMITIDOS, separados por comas y sin barra al final.
+// Nunca "*": se nombra cada front.
+func Origenes() []string {
+	crudo := os.Getenv("ORIGENES_PERMITIDOS")
+	if crudo == "" {
+		return []string{OrigenFront}
+	}
+	var lista []string
+	for _, o := range strings.Split(crudo, ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			lista = append(lista, o)
+		}
+	}
+	return lista
+}
 
 func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte, ws http.HandlerFunc) http.Handler {
 	r := chi.NewRouter()
 	// CORS arriba de todo: responde las peticiones previas (OPTIONS), que no tienen
 	// manejador. Minimo privilegio: se nombra el front, no "*".
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins: []string{OrigenFront},
+		AllowedOrigins: Origenes(),
 		AllowedMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
 		AllowedHeaders: []string{"Authorization", "Content-Type"},
 		MaxAge:         300,
 	}))
-	r.Use(middleware.ClientIPFromRemoteAddr) // anota la IP del cliente
+	r.Use(ipDelCliente(os.Getenv("CABECERA_IP"))) // anota la IP del cliente
 	r.Use(middleware.Logger)
+
+	// Pública y sin sesión: la usan Render y la revisión del docente.
+	r.Get("/salud", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"estado":"ok"}`))
+	})
 
 	// Pública, pero con límite: 5 intentos por minuto por IP. El sexto, 429.
 	r.With(httprate.LimitBy(5, time.Minute, porIP)).Post("/login", a.Login)
@@ -58,9 +83,19 @@ func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte, ws http.Han
 	return r
 }
 
+// ipDelCliente elige de dónde sale la IP. En su máquina (sin cabecera), de la
+// conexión. En Render, la conexión llega desde los proxies de Render y la IP del
+// cliente viene en la cabecera que Cloudflare pone siempre (CF-Connecting-IP):
+// si un cliente la manda, Cloudflare la rechaza.
+func ipDelCliente(cabecera string) func(http.Handler) http.Handler {
+	if cabecera == "" {
+		return middleware.ClientIPFromRemoteAddr
+	}
+	return middleware.ClientIPFromHeader(cabecera)
+}
+
 // porIP dice a quién se le cuenta cada petición: a la IP que anotó
-// ClientIPFromRemoteAddr, la de la conexión. No se lee ninguna cabecera
-// que el cliente pueda escribir.
+// ipDelCliente. No se lee ninguna cabecera que el cliente pueda escribir.
 func porIP(r *http.Request) (string, error) {
 	ip := middleware.GetClientIP(r.Context())
 	return httprate.CanonicalizeIP(ip), nil
