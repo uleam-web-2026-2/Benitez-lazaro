@@ -46,7 +46,7 @@ func abrir(migrar, reset bool) *gorm.DB {
 			log.Fatal(err)
 		}
 	}
-	fmt.Println("Migrando las 8 tablas...")
+	fmt.Println("Migrando las 9 tablas...")
 	if err := db.AutoMigrate(modelos.Todas()...); err != nil {
 		log.Fatal("Fallo la migración: ", err)
 	}
@@ -80,13 +80,16 @@ func darPermisos(db *gorm.DB, usuario, clave string) error {
 		"REVOKE ALL ON ALL TABLES IN SCHEMA public FROM " + u,
 		"REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM " + u,
 		// Solo se leen:
-		"GRANT SELECT ON negocios, cuenta, categoria, medallas TO " + u,
+		"GRANT SELECT ON negocios, categoria, medallas TO " + u,
 		// Se lee y se cambia la reputación:
-		"GRANT SELECT, UPDATE ON usuarios TO " + u,
+		"GRANT SELECT, INSERT, UPDATE ON usuarios TO " + u,
 		// Se crean, se leen, se cambian y se borran:
 		"GRANT SELECT, INSERT, UPDATE, DELETE ON comentarios TO " + u,
 		// Solo se agregan filas:
 		"GRANT SELECT, INSERT ON puntos, usuario_medallas TO " + u,
+		// Registro: la cuenta se crea, el evento del embudo se crea y se completa:
+		"GRANT SELECT, INSERT ON cuenta TO " + u,
+		"GRANT SELECT, INSERT, UPDATE ON eventos TO " + u,
 		// Para que INSERT pueda usar el contador de id:
 		"GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO " + u,
 	}
