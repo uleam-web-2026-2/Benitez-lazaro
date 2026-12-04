@@ -123,7 +123,7 @@ type UsuarioMedalla struct {
 
 // Todas devuelve las tablas en orden de migración (padres primero).
 func Todas() []any {
-	return []any{&Negocio{}, &Usuario{}, &Cuenta{}, &Categoria{}, &Comentario{}, &Punto{}, &Medalla{}, &UsuarioMedalla{}, &Evento{}}
+	return []any{&Negocio{}, &Usuario{}, &Cuenta{}, &Categoria{}, &Comentario{}, &Punto{}, &Medalla{}, &UsuarioMedalla{}, &Evento{}, &SolicitudPago{}}
 }
 
 // TodasAlReves sirve para borrar tablas (hijas primero).
