@@ -16,30 +16,20 @@
 <body>
   <header>
     <strong>AyudaComún</strong>
-    <nav><a href="index.html">Inicio</a><a href="privacidad.html">Privacidad</a></nav>
+    <nav id="menu"></nav>
   </header>
-  <main id="contenido">
-    <section class="tarjeta">
-      <h1>La comunidad que resuelve tus dudas</h1>
-      <p>Pregunta, comenta y recibe ayuda de personas de tu comunidad. Los moderadores revisan cada comentario para que lo que leas sea útil.</p>
-    </section>
-    <section class="tarjeta cupon" id="zona-cupon" hidden>
-      <p>Llegaste por nuestra publicación. Tu cupón de bienvenida:</p>
-      <p><strong data-cupon id="cupon"></strong></p>
-      <p>Úsalo al pagar para destacar tu comentario.</p>
-    </section>
-    <p class="mensaje vacio">Estamos preparando el acceso. Vuelve en unas horas.</p>
-  </main>
+  <div id="avisos" aria-live="polite"></div>
+  <main id="contenido"><p class="mensaje cargando">Cargando…</p></main>
   <footer>AyudaComún · <a href="privacidad.html">Aviso de privacidad</a></footer>
   <script src="config.js"></script>
   <script>
-    // El origen (?ref=) se guarda para enviarlo al registrarse. Sin origen no se muestra cupón.
+    // El origen (?ref=) y cuándo llegó se guardan para enviarlos al registrarse.
     const ref = new URLSearchParams(location.search).get("ref");
-    if (ref) { localStorage.setItem("origen", ref.slice(0, 30)); }
-    if (localStorage.getItem("origen")) {
-      document.getElementById("cupon").textContent = window.CONFIG.CUPON;
-      document.getElementById("zona-cupon").hidden = false;
+    if (ref) {
+      localStorage.setItem("origen", ref.slice(0, 30));
+      localStorage.setItem("llego", new Date().toISOString());
     }
   </script>
+  <script src="app.js"></script>
 </body>
 </html>
