@@ -96,7 +96,7 @@ func TestPagarSinTarjeta(t *testing.T) {
 func TestResolverAprobadoDestacaSinModerador(t *testing.T) {
 	s, r, _ := nuevo(modelos.EstadoAprobado)
 	sol, _ := s.Pagar(7, 1, "4242", "")
-	if err := s.ResolverPago(CobroResuelto{Clave: sol.Clave, Aprobado: true, MontoCobrado: 500}); err != nil {
+	if err := s.ResolverPago(CobroResuelto{Clave: sol.Clave, Estado: modelos.PagoAprobado, MontoCobrado: 500}); err != nil {
 		t.Fatal(err)
 	}
 	if r.c.Estado != modelos.EstadoDestacado || r.c.ModeradorID != nil {
@@ -107,7 +107,7 @@ func TestResolverAprobadoDestacaSinModerador(t *testing.T) {
 func TestResolverRechazadoNoDestaca(t *testing.T) {
 	s, r, _ := nuevo(modelos.EstadoAprobado)
 	sol, _ := s.Pagar(7, 1, "4000", "")
-	_ = s.ResolverPago(CobroResuelto{Clave: sol.Clave, Aprobado: false, Motivo: "tarjeta rechazada"})
+	_ = s.ResolverPago(CobroResuelto{Clave: sol.Clave, Estado: modelos.PagoRechazado, Motivo: "tarjeta rechazada"})
 	if r.c.Estado != modelos.EstadoAprobado {
 		t.Fatalf("estado=%s", r.c.Estado)
 	}
@@ -116,7 +116,7 @@ func TestResolverRechazadoNoDestaca(t *testing.T) {
 func TestResolverDuplicadoEsIdempotente(t *testing.T) {
 	s, r, _ := nuevo(modelos.EstadoAprobado)
 	sol, _ := s.Pagar(7, 1, "4242", "")
-	m := CobroResuelto{Clave: sol.Clave, Aprobado: true}
+	m := CobroResuelto{Clave: sol.Clave, Estado: modelos.PagoAprobado}
 	_ = s.ResolverPago(m)
 	r.c.Estado = modelos.EstadoAprobado // si se reaplicara, volvería a destacar
 	if err := s.ResolverPago(m); err != nil || r.c.Estado != modelos.EstadoAprobado {

@@ -99,7 +99,7 @@ func AtenderCobros(s *servicio.Servicio) func(context.Context, []byte) error {
 			return nil
 		}
 		if err == nil {
-			slog.Info("cobro.resuelto", "clave", m.Clave, "aprobado", m.Aprobado)
+			slog.Info("cobro_resuelto", "clave", m.Clave, "estado", m.Estado)
 		}
 		return err // otro error (la base): se reintenta
 	}

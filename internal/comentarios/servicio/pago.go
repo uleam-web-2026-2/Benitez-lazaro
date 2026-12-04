@@ -13,8 +13,8 @@ const PrecioDestacar = 500
 
 // Los temas de la cola: la API publica pedidos y consume resultados.
 const (
-	TemaCobroPedido   = "cobro.pedido"
-	TemaCobroResuelto = "cobro.resuelto"
+	TemaCobroPedido   = "cobro_pedido"
+	TemaCobroResuelto = "cobro_resuelto"
 )
 
 var (
@@ -27,16 +27,18 @@ var (
 
 // PedidoCobro es el mensaje que la API deja en la cola para que pagos cobre.
 type PedidoCobro struct {
-	Clave   string `json:"clave"`
-	Monto   int    `json:"monto"`
-	Cupon   string `json:"cupon"`
-	Tarjeta string `json:"tarjeta"`
+	ComentarioID uint   `json:"comentario_id"`
+	Clave        string `json:"clave"`
+	Monto        int    `json:"monto"`
+	Cupon        string `json:"cupon"`
+	Tarjeta      string `json:"tarjeta"`
 }
 
 // CobroResuelto es lo que pagos responde por la cola.
 type CobroResuelto struct {
+	ComentarioID uint   `json:"comentario_id"`
 	Clave        string `json:"clave"`
-	Aprobado     bool   `json:"aprobado"`
+	Estado       string `json:"estado"` // aprobado o rechazado
 	MontoCobrado int    `json:"monto_cobrado"`
 	Motivo       string `json:"motivo"`
 }
@@ -80,7 +82,7 @@ func (s *Servicio) Pagar(usuarioID, comentarioID uint, tarjeta, cupon string) (*
 		ComentarioID: comentarioID, Clave: clave, Monto: PrecioDestacar,
 		Cupon: strings.TrimSpace(cupon), Estado: modelos.PagoPendiente, Creada: s.Ahora(),
 	}
-	if err := s.pagos.PedirCobro(sol, PedidoCobro{Clave: clave, Monto: PrecioDestacar, Cupon: sol.Cupon, Tarjeta: tarjeta}); err != nil {
+	if err := s.pagos.PedirCobro(sol, PedidoCobro{ComentarioID: comentarioID, Clave: clave, Monto: PrecioDestacar, Cupon: sol.Cupon, Tarjeta: tarjeta}); err != nil {
 		return nil, err
 	}
 	return sol, nil
@@ -107,7 +109,7 @@ func (s *Servicio) ResolverPago(r CobroResuelto) error {
 	if s.pagos == nil {
 		return ErrSinPagos
 	}
-	sol, err := s.pagos.ResolverSolicitud(r.Clave, r.Aprobado, r.MontoCobrado, r.Motivo)
+	sol, err := s.pagos.ResolverSolicitud(r.Clave, r.Estado == modelos.PagoAprobado, r.MontoCobrado, r.Motivo)
 	if err != nil {
 		return err
 	}
@@ -119,7 +121,7 @@ func (s *Servicio) ResolverPago(r CobroResuelto) error {
 		return err
 	}
 	estado := "pago_rechazado"
-	if r.Aprobado {
+	if r.Estado == modelos.PagoAprobado {
 		estado = "pago_aprobado"
 		if c.Estado == modelos.EstadoAprobado {
 			if _, err := s.cambiarEstado(nil, c.ID, modelos.EstadoDestacado); err != nil {
