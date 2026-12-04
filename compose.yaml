@@ -54,6 +54,7 @@ services:
       APP_DB_USER: ${APP_DB_USER:?falta APP_DB_USER en el archivo .env}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?falta APP_DB_PASSWORD en el archivo .env}
       PORT: ${PORT:-8080}
+      ORIGENES_PERMITIDOS: ${ORIGENES_PERMITIDOS:-http://localhost:5173}
       JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en el archivo .env}
     ports:
       - "${PORT:-8080}:${PORT:-8080}"

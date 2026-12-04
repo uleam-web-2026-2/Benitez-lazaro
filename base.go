@@ -27,8 +27,12 @@ func abrir(migrar, reset bool) *gorm.DB {
 	} else if usuario == "" || clave == "" {
 		log.Fatal("Faltan APP_DB_USER y APP_DB_PASSWORD en el archivo .env")
 	}
-	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=disable",
-		os.Getenv("DB_HOST"), usuario, clave, os.Getenv("DB_NAME"), os.Getenv("DB_PORT"))
+	sslmode := os.Getenv("DB_SSLMODE") // "require" en Neon; vacío en su máquina
+	if sslmode == "" {
+		sslmode = "disable"
+	}
+	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s",
+		os.Getenv("DB_HOST"), usuario, clave, os.Getenv("DB_NAME"), os.Getenv("DB_PORT"), sslmode)
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Warn)})
 	if err != nil {
 		log.Fatal("Fallo al conectar a la base de datos: ", err)
