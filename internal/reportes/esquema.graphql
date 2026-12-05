@@ -1,0 +1,34 @@
+# Esquema GraphQL de AyudaComún: reportes para el moderador (solo lectura).
+# Se sirve en POST /graphql con "Authorization: Bearer <token>".
+
+schema {
+  query: Query
+}
+
+type Query {
+  # Cuántos comentarios hay en cada estado (pendiente, aprobado, destacado).
+  resumenPorEstado: [ConteoEstado!]!
+  # Las personas con más comentarios. limite va de 1 a 20 (por defecto 5).
+  topAutores(limite: Int = 5): [AutorReporte!]!
+}
+
+type ConteoEstado {
+  estado: String!
+  total: Int!
+}
+
+type AutorReporte {
+  usuarioId: ID!
+  nombre: String!
+  comentarios: Int!
+  destacados: Int!
+  # Sus comentarios más recientes. limite va de 1 a 20 (por defecto 3).
+  recientes(limite: Int = 3): [ComentarioReporte!]!
+}
+
+type ComentarioReporte {
+  id: ID!
+  texto: String!
+  estado: String!
+  autor: AutorReporte!
+}

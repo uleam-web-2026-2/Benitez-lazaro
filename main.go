@@ -17,7 +17,10 @@ import (
 	"COMUNITARIO/internal/comentarios/servicio"
 	"COMUNITARIO/internal/herramientas"
 	"COMUNITARIO/internal/modelos"
+	"COMUNITARIO/internal/reportes"
+	"COMUNITARIO/internal/reportes/fuente"
 	"COMUNITARIO/internal/transporte"
+	"github.com/go-chi/cors"
 
 	"github.com/joho/godotenv"
 )
@@ -71,6 +74,19 @@ func main() {
 	// la API: el guardia de /mcp es el del SDK y no cuenta contra el límite de la API.
 	raiz := http.NewServeMux()
 	raiz.Handle("/mcp", herramientas.Manejador(herramientas.Nuevo(svc), []byte(secreto)))
+
+	// GraphQL: reportes del moderador. El token se revisa en el manejador y el rol en
+	// el servicio de reportes. Lleva su propio CORS porque cuelga de la raíz, no del
+	// router de la API.
+	esquemaGQL, err := reportes.Esquema(reportes.Nuevo(fuente.Nueva(db)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	raiz.Handle("/graphql", cors.Handler(cors.Options{
+		AllowedOrigins: []string{api.OrigenFront},
+		AllowedMethods: []string{http.MethodPost, http.MethodOptions},
+		AllowedHeaders: []string{"Authorization", "Content-Type"},
+	})(reportes.Manejador(esquemaGQL, reportes.VerificarCon([]byte(secreto)))))
 	raiz.Handle("/", api.Router(h, a, []byte(secreto), avisos.Conectar))
 	log.Fatal(http.ListenAndServe(":"+puerto, raiz))
 }
