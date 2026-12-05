@@ -39,6 +39,11 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./... -count=1
+      - name: La cola se prueba de verdad, sin omitir
+        run: |
+          set -o pipefail
+          go test ./internal/cola/ -count=1 -v | tee cola.txt
+          ! grep -q -e "--- SKIP" cola.txt
 
   pagos:
     name: Pagos (vet y pruebas con PostgreSQL)
