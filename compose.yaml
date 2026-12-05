@@ -57,6 +57,12 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?falta APP_DB_PASSWORD en el archivo .env}
       PORT: ${PORT:-8080}
       ORIGENES_PERMITIDOS: ${ORIGENES_PERMITIDOS:-http://localhost:5173}
+      PROVEEDOR_IA: ${PROVEEDOR_IA:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_MODELO: ${GEMINI_MODELO:-gemini-3.5-flash-lite}
+      GROQ_MODELO: ${GROQ_MODELO:-llama-3.3-70b-versatile}
+      LIMITE_IA_POR_HORA: ${LIMITE_IA_POR_HORA:-10}
       JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en el archivo .env}
     ports:
       - "${PORT:-8080}:${PORT:-8080}"

@@ -52,6 +52,12 @@ func main() {
 	svc.PagarCon(repositorio.NuevoPagos(db))
 	go cola.Escuchar(context.Background(), conexion, servicio.TemaCobroResuelto, 2*time.Second, handler.AtenderCobros(svc))
 	h := &handler.Manejador{Servicio: svc}
+	// IA: el proveedor sale de PROVEEDOR_IA; el negocio no sabe cuál es.
+	ia, err := montarIA(os.Getenv)
+	if err != nil {
+		log.Fatal("configuración de la IA: ", err)
+	}
+	h.IA = ia
 	a := &auth.Manejador{Cuentas: repoGorm, Registros: repositorio.NuevoRegistros(db), Secreto: []byte(secreto), Vida: time.Hour}
 
 	puerto := os.Getenv("PORT")

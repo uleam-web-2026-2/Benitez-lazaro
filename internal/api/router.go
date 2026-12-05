@@ -74,6 +74,7 @@ func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte, ws http.Han
 		r.Post("/comentarios", h.Crear)
 		r.Get("/comentarios/{id}", h.Obtener)
 		h.RutasDePago(r)
+		h.RutasIA(r)
 		r.Get("/usuarios", h.ListarUsuarios)
 
 		r.Group(func(r chi.Router) {

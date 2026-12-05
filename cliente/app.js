@@ -193,12 +193,46 @@ function nuevo() {
   const s = sesion(); if (!s) return pedirEntrada();
   formEntrar("Escribir un comentario",
     `<label>Tema<select name="categoria_id">${Object.entries(CATEGORIAS).map(([i, n]) => `<option value="${i}">${esc(n)}</option>`).join("")}</select></label>
-     <label>Tu comentario<textarea name="texto" rows="5" maxlength="1000" required></textarea></label>`,
+     <label>Tu comentario<textarea name="texto" rows="5" maxlength="1000" required></textarea></label>
+     <p><button type="button" id="ia-boton" class="secundario">Sugerir tema con IA</button>
+        <small>Se envía solo lo que escribes aquí a un servicio de inteligencia artificial. <a href="privacidad.html">Más información</a></small></p>
+     <div id="ia" role="status"></div>`,
     "Publicar", async (d) => {
       await api("/comentarios", { method: "POST", body: JSON.stringify({ texto: d.texto, categoria_id: Number(d.categoria_id) }) });
       location.hash = "#/mis";
       mostrarAviso("Listo: tu comentario quedó en revisión. Te avisaremos cuando un moderador lo revise.");
     });
+  activarIA();
+}
+
+// El asistente (IA): lee el borrador, marca el tema y ofrece una versión más clara.
+// Si no responde, el formulario sigue funcionando a mano.
+function activarIA() {
+  const boton = document.getElementById("ia-boton"), zona = document.getElementById("ia");
+  boton.addEventListener("click", async () => {
+    const f = document.getElementById("f");
+    const texto = f.elements.texto.value.trim();
+    if (texto.length < 5) { zona.innerHTML = `<p class="mensaje vacio">Escribe primero tu comentario y luego pide la sugerencia.</p>`; return; }
+    boton.disabled = true;
+    zona.innerHTML = `<p class="mensaje cargando">El asistente está leyendo tu comentario…</p>`;
+    try {
+      const r = await fetch(API + "/comentarios/sugerir", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + sesion().token },
+        body: JSON.stringify({ texto }),
+      });
+      const t = await r.text();
+      if (!r.ok) throw new Error(t.trim() || "El asistente no está disponible en este momento. Puedes escribir tu comentario a mano.");
+      const sug = JSON.parse(t);
+      f.elements.categoria_id.value = String(sug.categoria_id);
+      zona.innerHTML = `<p class="mensaje exito">Sugerimos el tema «${esc(CATEGORIAS[sug.categoria_id] || "")}». Ya lo marcamos; puedes cambiarlo.</p>`
+        + (sug.texto ? `<p>Versión más clara:</p><blockquote>${esc(sug.texto)}</blockquote><button type="button" id="ia-usar" class="secundario">Usar esta versión</button>` : "");
+      const usar = document.getElementById("ia-usar");
+      if (usar) usar.addEventListener("click", () => { f.elements.texto.value = sug.texto; zona.innerHTML = `<p class="mensaje exito">Listo: usamos la versión más clara.</p>`; });
+    } catch (e) {
+      zona.innerHTML = `<p class="mensaje error">${esc(e instanceof TypeError ? "No pudimos conectar con el servidor. Revisa tu conexión." : e.message)}</p>`;
+    } finally { boton.disabled = false; }
+  });
 }
 function pedirEntrada() { vista.innerHTML = `<p class="mensaje vacio">Para ver esta pantalla, <a href="#/entrar">entra</a> o <a href="#/registro">crea tu cuenta</a>.</p>`; }
 

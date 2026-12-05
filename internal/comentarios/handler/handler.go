@@ -17,6 +17,7 @@ import (
 
 type Manejador struct {
 	Servicio *servicio.Servicio
+	IA       *Sugeridor // la función de IA; si es nil, no hay ruta
 }
 
 func responderJSON(w http.ResponseWriter, codigo int, valor any) {
