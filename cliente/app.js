@@ -10,6 +10,9 @@ const TEXTOS = {
   vacioComunidad: "Todavía no hay comentarios publicados. Vuelve en un rato.",
   vacioMis: "Aún no has escrito comentarios. Escribe el primero.",
   vacioModeracion: "No hay comentarios por revisar. Todo está al día.",
+  cargandoReportes: "Cargando reportes…",
+  vacioReportes: "Todavía no hay comentarios para reportar. Cuando la comunidad participe, verás aquí los números.",
+  errorReportes: "No pudimos cargar los reportes. Revisa tu conexión e inténtalo de nuevo.",
   error: "No pudimos cargar los comentarios. Revisa tu conexión e inténtalo de nuevo.",
 };
 
@@ -64,7 +67,7 @@ function conectarAvisos() {
   sock.onmessage = (e) => {
     let a; try { a = JSON.parse(e.data); } catch { return; }
     avisar(a);
-    if (["#/mis", "#/moderacion", "#/comunidad"].includes(location.hash)
+    if (["#/mis", "#/moderacion", "#/reportes", "#/comunidad"].includes(location.hash)
       || (a.tipo === "pago" && location.hash.startsWith("#/pago/"))) rutas();
   };
   sock.onclose = () => { if (ws === sock) { ws = null; if (sesion()) setTimeout(conectarAvisos, 5000); } };
@@ -93,7 +96,7 @@ function menu() {
   const s = sesion();
   const enlaces = [["#/", "Inicio"], ["#/comunidad", "Comunidad"]];
   if (s) enlaces.push(["#/mis", "Mis comentarios"], ["#/nuevo", "Escribir"]);
-  if (s && s.rol === "moderador") enlaces.push(["#/moderacion", "Moderación"]);
+  if (s && s.rol === "moderador") enlaces.push(["#/moderacion", "Moderación"], ["#/reportes", "Reportes"]);
   enlaces.push(s ? ["#/salir", `Salir (${s.login})`] : ["#/entrar", "Entrar"]);
   enlaces.push(["privacidad.html", "Privacidad"]);
   document.getElementById("menu").innerHTML = enlaces.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("");
@@ -313,7 +316,7 @@ document.addEventListener("click", async (ev) => {
   } catch (e) { b.disabled = false; b.insertAdjacentHTML("afterend", `<span class="mensaje error">${esc(e.message)}</span>`); }
 });
 
-const RUTAS = { "#/": inicio, "#/registro": registro, "#/entrar": entrar, "#/comunidad": comunidad, "#/mis": mis, "#/nuevo": nuevo, "#/moderacion": moderacion };
+const RUTAS = { "#/": inicio, "#/registro": registro, "#/entrar": entrar, "#/comunidad": comunidad, "#/mis": mis, "#/nuevo": nuevo, "#/moderacion": moderacion, "#/reportes": reportes };
 function rutas() {
   clearInterval(sondeo);
   if (location.hash === "#/salir") { salir(); location.hash = "#/"; return; }
