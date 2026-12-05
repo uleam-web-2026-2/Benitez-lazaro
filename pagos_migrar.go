@@ -73,7 +73,8 @@ func prepararPagos(db *gorm.DB, clave string) error {
 			return err
 		}
 	}
-	if err := db.Exec("ALTER ROLE pagos_cola PASSWORD " + lit(clave)).Error; err != nil {
+	cambiarClave := "ALTER ROLE pagos_cola PASSWORD " + lit(clave)
+	if err := db.Exec(cambiarClave).Error; err != nil {
 		return err
 	}
 	var hay int64

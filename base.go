@@ -80,7 +80,8 @@ func darPermisos(db *gorm.DB, usuario, clave string) error {
 	var existe int64
 	db.Raw("SELECT count(*) FROM pg_roles WHERE rolname = ?", usuario).Scan(&existe)
 	if existe == 0 {
-		if err := db.Exec("CREATE ROLE " + u + " LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE").Error; err != nil {
+		crear := "CREATE ROLE " + u + " LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE"
+		if err := db.Exec(crear).Error; err != nil {
 			return err
 		}
 	}

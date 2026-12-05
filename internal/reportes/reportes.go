@@ -1,5 +1,5 @@
 // Package reportes sirve los reportes del moderador por GraphQL. Este archivo es el
-// servicio: aquí se decide quién puede ver qué. No importa GORM ni database/sql; los
+// servicio: aquí se decide quién puede ver qué. No importa ninguna librería de base de datos; los
 // datos le llegan por la interfaz Fuente (su implementación está en reportes/fuente).
 package reportes
 

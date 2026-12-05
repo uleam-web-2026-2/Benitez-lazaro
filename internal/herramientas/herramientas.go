@@ -2,7 +2,7 @@
 // el producto, con los permisos de la persona y nunca más.
 //
 // Es otra puerta, como handler: llama al servicio y jamás a la base. Por eso no importa
-// gorm, database/sql ni el código de sqlc. Las reglas de permiso viven en el servicio
+// ninguna librería de base de datos. Las reglas de permiso viven en el servicio
 // (servicio.Quien); aquí no hay ningún «if» de roles.
 package herramientas
 

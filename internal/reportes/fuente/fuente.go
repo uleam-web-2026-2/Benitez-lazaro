@@ -19,7 +19,9 @@ const (
 		COALESCE(SUM(CASE WHEN c.estado = 'destacado' THEN 1 ELSE 0 END), 0) AS destacados
 		FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
 		WHERE c.eliminado IS NULL`
-	sqlAgrupar = ` GROUP BY u.id, u.nombre ORDER BY comentarios DESC, u.nombre LIMIT ?`
+	sqlAgrupar    = ` GROUP BY u.id, u.nombre ORDER BY comentarios DESC, u.nombre LIMIT ?`
+	sqlTopAutores = sqlAutores + sqlAgrupar
+	sqlUnAutor    = sqlAutores + " AND u.id = ?" + sqlAgrupar
 )
 
 type filaAutor struct {
@@ -53,7 +55,7 @@ func (g *Gorm) ComentariosPorEstado() ([]reportes.ConteoEstado, error) {
 
 func (g *Gorm) TopAutores(limite int) ([]reportes.Autor, error) {
 	var filas []filaAutor
-	if err := g.db.Raw(sqlAutores+sqlAgrupar, limite).Scan(&filas).Error; err != nil {
+	if err := g.db.Raw(sqlTopAutores, limite).Scan(&filas).Error; err != nil {
 		return nil, err
 	}
 	salida := make([]reportes.Autor, 0, len(filas))
@@ -65,7 +67,7 @@ func (g *Gorm) TopAutores(limite int) ([]reportes.Autor, error) {
 
 func (g *Gorm) Autor(id uint) (*reportes.Autor, error) {
 	var filas []filaAutor
-	if err := g.db.Raw(sqlAutores+` AND u.id = ?`+sqlAgrupar, id, 1).Scan(&filas).Error; err != nil {
+	if err := g.db.Raw(sqlUnAutor, id, 1).Scan(&filas).Error; err != nil {
 		return nil, err
 	}
 	if len(filas) == 0 {
