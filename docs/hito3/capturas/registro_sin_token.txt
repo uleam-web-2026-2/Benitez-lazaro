@@ -1,0 +1,5 @@
+# 2026-12-05 10:48 (hora de Ecuador) · Registros de Render, servicio comunitario-api, después del commit b44fd0c
+# Líneas copiadas tal cual. La conexión de avisos /ws (estado 101) ya no escribe el token de sesión.
+{"time":"2026-12-05T15:48:19.816437248Z","level":"INFO","msg":"peticion","metodo":"POST","ruta":"/login","estado":200,"bytes":198,"ms":33}
+{"time":"2026-12-05T15:48:20.263248541Z","level":"INFO","msg":"peticion","metodo":"GET","ruta":"/comentarios","estado":200,"bytes":1797,"ms":5}
+{"time":"2026-12-05T15:48:48.142260993Z","level":"INFO","msg":"peticion","metodo":"GET","ruta":"/ws","estado":101,"bytes":0,"ms":27968}
