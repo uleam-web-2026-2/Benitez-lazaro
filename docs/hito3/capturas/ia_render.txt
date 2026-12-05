@@ -1,0 +1,44 @@
+
+# 2026-12-04 23:05 · basico gemini · https://comunitario-api.onrender.com
+## Sin token → 401
+Falta el token (Authorization: Bearer ...)
+
+HTTP 401 � 0.389745 s
+## Borrador demasiado corto → 422
+Escribe tu comentario, de 5 a 1000 letras, para que el asistente lo revise.
+
+HTTP 422 � 0.207979 s
+## Borrador válido (gemini)
+{"categoria_id":2,"texto":"No sé cómo realizar el pago de mi factura utilizando tarjeta de crédito o débito, ¿alguien me podría ayudar con este proceso por favor?"}
+
+HTTP 200 � 3.195247 s
+
+
+# 2026-12-04 23:08 · basico groq · https://comunitario-api.onrender.com
+## Sin token → 401
+Falta el token (Authorization: Bearer ...)
+
+HTTP 401 � 0.218091 s
+## Borrador demasiado corto → 422
+Escribe tu comentario, de 5 a 1000 letras, para que el asistente lo revise.
+
+HTTP 422 � 0.292860 s
+## Borrador válido (groq)
+{"categoria_id":2,"texto":"No sé cómo realizar el pago de mi factura utilizando la tarjeta de crédito o débito, ¿alguien me podría ayudar con los pasos?"}
+
+HTTP 200 � 2.047275 s
+
+# 2026-12-04 23:09 · limite  · https://comunitario-api.onrender.com
+## 12 llamadas seguidas de la misma persona (eva); el límite por hora es 10
+llamada  1: HTTP 200
+llamada  2: HTTP 200
+llamada  3: HTTP 200
+llamada  4: HTTP 503
+llamada  5: HTTP 200
+llamada  6: HTTP 200
+llamada  7: HTTP 200
+llamada  8: HTTP 200
+llamada  9: HTTP 200
+llamada 10: HTTP 200
+llamada 11: HTTP 429
+llamada 12: HTTP 429
