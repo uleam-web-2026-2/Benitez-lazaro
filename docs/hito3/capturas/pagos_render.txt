@@ -25,12 +25,6 @@ HTTP 422
 {"comentario_id":6,"estado":"pendiente","monto":500,"cupon":"AYUDA20","monto_cobrado":0,"motivo":""}
 
 HTTP 200
- id |      tema      |                                                           cuerpo                                                           |         procesado_en          
-----+----------------+----------------------------------------------------------------------------------------------------------------------------+-------------------------------
- 16 | cobro_resuelto | {"clave": "pago-13-1796428621942689524", "estado": "aprobado", "motivo": "", "comentario_id": 13, "monto_cobrado": 500}    | 2026-12-04 23:57:22.235638+00
- 15 | cobro_pedido   | {"clave": "pago-13-1796428621942689524", "cupon": "", "monto": 500, "tarjeta": "4242 4242 4242 4242", "comentario_id": 13} | 2026-12-04 23:57:21.48193+00
- 14 | cobro_resuelto | {"clave": "pago-13-1796428621942689524", "estado": "aprobado", "motivo": "", "comentario_id": 13, "monto_cobrado": 500}    | 2026-12-04 23:57:20.225626+00
-(3 rows)
 
 
 === a los pocos segundos: GET del pago y del comentario 6 (API publicada)
