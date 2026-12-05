@@ -153,7 +153,7 @@ Corte: 5 de diciembre de 2026, 13:48. Las tres fuentes, una al lado de la otra:
 
 | Paso del embudo | Nuestra tabla (`eventos`) | Analítica (Umami) | Red social (Facebook) |
 |-----------------|---------------------------|-------------------|-----------------------|
-| Llegaron por el enlace | 0 (consulta sobre eventos con origen facebook) | 4 visitantes con referente Facebook (1 fue nuestro) | [COMPLETAR: clics en el enlace] |
+| Llegaron por el enlace | 0 (consulta sobre eventos con origen facebook) | 4 visitantes con referente Facebook (1 fue nuestro) | 2 reproducciones y 1 interacción (4 y 5 de dic); no muestra los clics en el enlace |
 | Se registraron | 0 cuentas con `origen = 'facebook'` | no aplica | no aplica |
 | Completaron la operación con el cupón | 0 | no aplica | no aplica |
 
