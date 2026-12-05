@@ -83,7 +83,7 @@ func main() {
 		log.Fatal(err)
 	}
 	raiz.Handle("/graphql", cors.Handler(cors.Options{
-		AllowedOrigins: []string{api.OrigenFront},
+		AllowedOrigins: api.Origenes(),
 		AllowedMethods: []string{http.MethodPost, http.MethodOptions},
 		AllowedHeaders: []string{"Authorization", "Content-Type"},
 	})(reportes.Manejador(esquemaGQL, reportes.VerificarCon([]byte(secreto)))))
