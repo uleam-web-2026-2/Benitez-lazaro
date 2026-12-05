@@ -55,6 +55,7 @@ function mostrarError(zona, e) { zona.innerHTML = `<p class="mensaje error">${es
 
 // ---- avisos en vivo (WebSocket con el token en la dirección)
 let ws = null;
+let sondeo = null; // el temporizador que revisa un pago pendiente
 function conectarAvisos() {
   const s = sesion();
   if (!s || ws) return;
@@ -63,11 +64,18 @@ function conectarAvisos() {
   sock.onmessage = (e) => {
     let a; try { a = JSON.parse(e.data); } catch { return; }
     avisar(a);
-    if (["#/mis", "#/moderacion", "#/comunidad"].includes(location.hash)) rutas();
+    if (["#/mis", "#/moderacion", "#/comunidad"].includes(location.hash)
+      || (a.tipo === "pago" && location.hash.startsWith("#/pago/"))) rutas();
   };
   sock.onclose = () => { if (ws === sock) { ws = null; if (sesion()) setTimeout(conectarAvisos, 5000); } };
 }
 function avisar(a) {
+  if (a.tipo === "pago") {
+    mostrarAviso(a.estado === "pago_aprobado"
+      ? `Tu pago del comentario ${a.id} fue aprobado. Tu comentario ya está destacado.`
+      : `Tu pago del comentario ${a.id} fue rechazado. Puedes intentarlo con otra tarjeta.`);
+    return;
+  }
   mostrarAviso(a.estado
     ? `Tu comentario ${a.id} pasó a «${ESTADOS[a.estado] || a.estado}»`
     : `Hay un comentario nuevo por revisar (${a.id})`);
@@ -162,6 +170,9 @@ async function listar(titulo, filtro, vacio) {
 }
 function accionesDe(c) {
   const s = sesion();
+  if (s && location.hash === "#/mis" && c.estado === "aprobado" && c.usuario_id === s.usuarioId) {
+    return `<p class="acciones"><a class="boton" href="#/pago/${c.id}">Pagar para destacar</a></p>`;
+  }
   if (!s || s.rol !== "moderador" || location.hash !== "#/moderacion") return "";
   const sig = c.estado === "pendiente" ? ["aprobado", "Aprobar"] : c.estado === "aprobado" ? ["destacado", "Destacar"] : null;
   return `<p class="acciones">${sig ? `<button data-accion="estado" data-id="${c.id}" data-estado="${sig[0]}">${sig[1]}</button>` : ""}
@@ -191,6 +202,72 @@ function nuevo() {
 }
 function pedirEntrada() { vista.innerHTML = `<p class="mensaje vacio">Para ver esta pantalla, <a href="#/entrar">entra</a> o <a href="#/registro">crea tu cuenta</a>.</p>`; }
 
+// ---- pago para destacar un comentario (la API responde 202 y el resultado llega después)
+const dinero = (centavos) => (centavos / 100).toLocaleString("es-EC", { style: "currency", currency: "USD" });
+const PRECIO = 500; // centavos; el mismo que cobra la API
+
+// Anotación para la hoja: «Pago de prueba» es el título que exige la guía de pagos; es la única
+// vez que aparece esa palabra a la vista, y avisa que no se cobra dinero real.
+async function pago(id) {
+  const s = sesion(); if (!s) return pedirEntrada();
+  vista.innerHTML = `<section class="tarjeta pago"><h1>Pago de prueba</h1><div id="zona"><p class="mensaje cargando">Un momento…</p></div></section>`;
+  const zona = document.getElementById("zona");
+  let p = null;
+  try { p = await api(`/comentarios/${id}/pago`); } catch { p = null; } // sin pago todavía
+  if (p && p.estado === "pendiente") return esperarPago(id, zona);
+  if (p && p.estado === "aprobado") return pagoListo(p, zona);
+  formPago(id, zona, p && p.estado === "rechazado" ? p : null);
+}
+
+function formPago(id, zona, rechazado) {
+  const origen = localStorage.getItem("origen");
+  zona.innerHTML = `
+    ${rechazado ? `<p class="mensaje error">Tu pago anterior fue rechazado: ${esc(rechazado.motivo || "la tarjeta fue rechazada")}. Puedes intentarlo con otra tarjeta.</p>` : ""}
+    <p>Destacar el comentario ${id} cuesta ${dinero(PRECIO)}. Aquí no se cobra dinero real: no escribas una tarjeta tuya.</p>
+    <ul class="ejemplo">
+      <li><code>4242 4242 4242 4242</code>: el pago se aprueba.</li>
+      <li><code>4000 0000 0000 0002</code>: el pago se rechaza.</li>
+    </ul>
+    <form id="fp">
+      <label>Número de tarjeta<input name="tarjeta" inputmode="numeric" autocomplete="off" required></label>
+      <label>Cupón (opcional)<input name="cupon" value="${origen ? esc(window.CONFIG.CUPON) : ""}" autocomplete="off"></label>
+      <button type="submit">Pagar ${dinero(PRECIO)}</button>
+    </form><div id="res"></div>`;
+  const f = document.getElementById("fp"), res = document.getElementById("res");
+  f.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const b = f.querySelector("button"); b.disabled = true;
+    res.innerHTML = `<p class="mensaje cargando">Enviando tu pago…</p>`;
+    const d = Object.fromEntries(new FormData(f));
+    try {
+      await api(`/comentarios/${id}/pago`, { method: "POST", body: JSON.stringify({ tarjeta: d.tarjeta, cupon: d.cupon.trim() }) });
+      esperarPago(id, zona);
+    } catch (e) { mostrarError(res, e); b.disabled = false; }
+  });
+}
+
+// Con 202 el pago queda pendiente: se dice en texto y se revisa cada 3 segundos (y el aviso en vivo
+// lo adelanta si llega antes).
+function esperarPago(id, zona) {
+  zona.innerHTML = `<p class="mensaje cargando" role="status">Pago pendiente. Estamos procesando tu pago; te avisaremos en cuanto termine.</p>`;
+  clearInterval(sondeo);
+  let intentos = 0;
+  sondeo = setInterval(async () => {
+    if (++intentos > 40) { clearInterval(sondeo); return; } // 2 minutos; luego llega por el aviso
+    try {
+      const p = await api(`/comentarios/${id}/pago`);
+      if (!p || p.estado === "pendiente") return;
+      clearInterval(sondeo);
+      if (p.estado === "aprobado") pagoListo(p, zona); else formPago(id, zona, p);
+    } catch { /* se reintenta en la siguiente vuelta */ }
+  }, 3000);
+}
+
+function pagoListo(p, zona) {
+  zona.innerHTML = `<p class="mensaje exito" role="status">Pago aprobado. Se cobraron ${dinero(p.monto_cobrado)}${p.cupon ? ` con el cupón ${esc(p.cupon)}` : ""}. Tu comentario ya está destacado.</p>
+    <p><a class="boton" href="#/mis">Ver mis comentarios</a></p>`;
+}
+
 // acciones del moderador (se escucha en toda la página)
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("button[data-accion]"); if (!b) return;
@@ -204,8 +281,11 @@ document.addEventListener("click", async (ev) => {
 
 const RUTAS = { "#/": inicio, "#/registro": registro, "#/entrar": entrar, "#/comunidad": comunidad, "#/mis": mis, "#/nuevo": nuevo, "#/moderacion": moderacion };
 function rutas() {
+  clearInterval(sondeo);
   if (location.hash === "#/salir") { salir(); location.hash = "#/"; return; }
   menu();
+  const m = location.hash.match(/^#\/pago\/(\d+)$/);
+  if (m) { pago(Number(m[1])); return; }
   (RUTAS[location.hash || "#/"] || inicio)();
 }
 window.addEventListener("hashchange", rutas);
