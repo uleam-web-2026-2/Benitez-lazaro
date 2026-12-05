@@ -1,0 +1,24 @@
+# 2026-12-05 09:48 · cliente MCP oficial (inspector, modo CLI) · https://comunitario-api.onrender.com/mcp · usuario luis
+# 1) herramientas disponibles
+Schema portability: 0 errors, 5 warnings across 4 tools. Re-run with --strict for details.
+      "name": "cambiar_estado",
+      "name": "escribir_comentario",
+      "name": "mis_comentarios",
+      "name": "ver_comentario",
+# 2) cambiar_estado id=9 estado=aprobado
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"categoria_id\":3,\"creado\":\"2026-12-05T14:10:32.526292Z\",\"estado\":\"aprobado\",\"id\":9,\"texto\":\"Ofrezco clases de cocina los días sábados para los vecinos interesados.\",\"usuario_id\":1}"
+    }
+  ],
+  "structuredContent": {
+    "categoria_id": 3,
+    "creado": "2026-12-05T14:10:32.526292Z",
+    "estado": "aprobado",
+    "id": 9,
+    "texto": "Ofrezco clases de cocina los días sábados para los vecinos interesados.",
+    "usuario_id": 1
+  }
+}

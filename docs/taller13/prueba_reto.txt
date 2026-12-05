@@ -1,0 +1,4 @@
+=== RUN   TestRetoAvisaALosQueAdministran
+--- PASS: TestRetoAvisaALosQueAdministran (1.12s)
+PASS
+ok  	COMUNITARIO/internal/transporte	5.329s

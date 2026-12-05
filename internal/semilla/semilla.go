@@ -14,6 +14,7 @@ import (
 //
 //	jose / jose-2026  → miembro
 //	luis / luis-2026  → moderador
+//	eva / eva-2026   → miembro (otro miembro: no debe recibir los avisos de jose)
 func Sembrar(db *gorm.DB) error {
 	var n int64
 	db.Model(&modelos.Negocio{}).Count(&n)
@@ -28,13 +29,14 @@ func Sembrar(db *gorm.DB) error {
 		}
 		jose := modelos.Usuario{NegocioID: neg.ID, Nombre: "Jose Fuentes", Correo: "jose@mantatech.ec", Rol: modelos.RolMiembro, Reputacion: 10, Creado: ahora}
 		luis := modelos.Usuario{NegocioID: neg.ID, Nombre: "Luis Anchundia", Rol: modelos.RolModerador, Correo: "luis@mantatech.ec", Reputacion: 0, Creado: ahora}
-		if err := tx.Create(&[]*modelos.Usuario{&jose, &luis}).Error; err != nil {
+		eva := modelos.Usuario{NegocioID: neg.ID, Nombre: "Eva Zambrano", Correo: "eva@mantatech.ec", Rol: modelos.RolMiembro, Reputacion: 0, Creado: ahora}
+		if err := tx.Create(&[]*modelos.Usuario{&jose, &luis, &eva}).Error; err != nil {
 			return err
 		}
 		for _, c := range []struct {
 			login, clave string
 			usuario      uint
-		}{{"jose", "jose-2026", jose.ID}, {"luis", "luis-2026", luis.ID}} {
+		}{{"jose", "jose-2026", jose.ID}, {"luis", "luis-2026", luis.ID}, {"eva", "eva-2026", eva.ID}} {
 			h, err := auth.HashClave(c.clave)
 			if err != nil {
 				return err

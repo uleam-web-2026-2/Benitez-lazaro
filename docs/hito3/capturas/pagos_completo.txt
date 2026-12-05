@@ -1,0 +1,60 @@
+clave de jose: 
+clave de luis: 
+=== 1. tarjeta 4242 con el cupon AYUDA20 (5.00 dolares -> 4.00)
+comentario 11
+{"comentario_id":11,"estado":"pendiente","monto":500,"cupon":"AYUDA20","monto_cobrado":0,"motivo":""}
+  -> HTTP 202
+   estado del pago: aprobado (a los 4 s)
+{"comentario_id":11,"estado":"aprobado","monto":500,"cupon":"AYUDA20","monto_cobrado":400,"motivo":""}
+
+   el comentario quedo: destacado  (debe ser destacado)
+=== 2. tarjeta 4000 0000 0000 0002 (rechazada)
+comentario 12
+{"comentario_id":12,"estado":"pendiente","monto":500,"cupon":"","monto_cobrado":0,"motivo":""}
+  -> HTTP 202
+   estado del pago: rechazado (a los 4 s)
+{"comentario_id":12,"estado":"rechazado","monto":500,"cupon":"","monto_cobrado":0,"motivo":"la tarjeta fue rechazada"}
+
+   el comentario sigue: aprobado  (debe ser aprobado)
+   se puede volver a pagar:
+{"comentario_id":12,"estado":"pendiente","monto":500,"cupon":"","monto_cobrado":0,"motivo":""}
+  -> HTTP 202
+   estado del pago: aprobado (a los 3 s)
+=== 3. pagos apagado
+comentario 13
+   pagos detenido
+{"comentario_id":13,"estado":"pendiente","monto":500,"cupon":"","monto_cobrado":0,"motivo":""}
+  -> HTTP 202
+   la API sigue respondiendo:
+   GET /comentarios -> HTTP 200
+   segundo intento:
+ese comentario ya tiene un pago en curso o ya fue aprobado
+  -> HTTP 409
+   10 s despues, todavia apagado:
+{"comentario_id":13,"estado":"pendiente","monto":500,"cupon":"","monto_cobrado":0,"motivo":""}
+
+   pagos encendido
+   estado del pago: aprobado (a los 3 s)
+{"comentario_id":13,"estado":"aprobado","monto":500,"cupon":"","monto_cobrado":500,"motivo":""}
+
+=== 4. el mismo mensaje tres veces
+   filas en la base de pagos con la clave pago-13-1796428621942689524:
+ count 
+-------
+     1
+(1 row)
+
+   registros de pagos:
+   cobros repetidos ignorados: 3
+   estado del pago en la API (sin cambios):
+{"comentario_id":13,"estado":"aprobado","monto":500,"cupon":"","monto_cobrado":500,"motivo":""}
+
+=== 5. tabla cobros de pagos
+            clave            | comentario_id | monto |  cupon  | monto_cobrado | tarjeta_final |  estado   |          motivo          
+-----------------------------+---------------+-------+---------+---------------+---------------+-----------+--------------------------
+ pago-11-1796428608423113781 |            11 |   500 | AYUDA20 |           400 | 4242          | aprobado  | 
+ pago-12-1796428613267317652 |            12 |   500 |         |           500 | 0002          | rechazado | la tarjeta fue rechazada
+ pago-12-1796428617799658819 |            12 |   500 |         |           500 | 4242          | aprobado  | 
+ pago-13-1796428621942689524 |            13 |   500 |         |           500 | 4242          | aprobado  | 
+(4 rows)
+

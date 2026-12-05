@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AyudaComún · la comunidad que resuelve tus dudas</title>
+  <meta name="description" content="Pregunta, comenta y recibe ayuda de tu comunidad. Entra con tu cupón de bienvenida.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AyudaComún · la comunidad que resuelve tus dudas">
+  <meta property="og:description" content="Pregunta, comenta y recibe ayuda de tu comunidad. Entra con tu cupón de bienvenida.">
+  <meta property="og:image" content="https://comunitario-web.onrender.com/img/og.png">
+  <meta property="og:url" content="https://comunitario-web.onrender.com/">
+  <link rel="stylesheet" href="estilos.css">
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="7a2c5cd0-61da-45a3-93e3-99c2a077b61d"></script>
+</head>
+<body>
+  <header>
+    <strong>AyudaComún</strong>
+    <nav id="menu"></nav>
+  </header>
+  <div id="avisos" aria-live="polite"></div>
+  <main id="contenido"><p class="mensaje cargando">Cargando…</p></main>
+  <footer>AyudaComún · <a href="privacidad.html">Aviso de privacidad</a></footer>
+  <script src="config.js"></script>
+  <script>
+    // El origen (?ref=) y cuándo llegó se guardan para enviarlos al registrarse.
+    const ref = new URLSearchParams(location.search).get("ref");
+    if (ref) {
+      localStorage.setItem("origen", ref.slice(0, 30));
+      localStorage.setItem("llego", new Date().toISOString());
+    }
+  </script>
+  <script src="reportes.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

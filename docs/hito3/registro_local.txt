@@ -1,0 +1,16 @@
+== 1. registro nuevo (esperado 201)
+201
+== 2. mismo usuario otra vez (esperado 409)
+409
+== 3. clave corta (esperado 422)
+422
+== 4. intento de pedir rol moderador (se ignora: queda miembro)
+201
+== 5. lo que quedó en la base
+      correo      |   rol   |  origen  | acepta_contacto | operacion 
+------------------+---------+----------+-----------------+-----------
+ ana@correo.com   | miembro | facebook | t               | 
+ carla@correo.com | miembro | facebook | f               | 
+ eli@correo.com   | miembro | directo  | f               | 
+(3 rows)
+

@@ -1,0 +1,8 @@
+=== RUN   TestWebSocketSinTokenResponde401
+--- PASS: TestWebSocketSinTokenResponde401 (0.01s)
+=== RUN   TestWebSocketDesdeOtroOrigenResponde403
+--- PASS: TestWebSocketDesdeOtroOrigenResponde403 (0.00s)
+=== RUN   TestElAvisoLlegaSoloAlDueno
+--- PASS: TestElAvisoLlegaSoloAlDueno (0.61s)
+PASS
+ok  	COMUNITARIO/internal/transporte	3.626s

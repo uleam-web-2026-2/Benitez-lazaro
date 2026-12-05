@@ -1,0 +1,11 @@
+# 2026-12-05 11:33 (hora de Ecuador) · Registros de Render, servicio comunitario-api, búsqueda "ia no disponible"
+# Líneas copiadas tal cual (la hora del registro está en UTC; restar 5 horas para Ecuador).
+# Cada fallo del proveedor de IA responde 503 a la persona, se anota con su causa y el servicio sigue funcionando.
+#
+# 04:09 UTC = 23:09 del 4 de diciembre · Gemini no respondió dentro del tiempo permitido (corrida del límite por hora)
+{"time":"2026-12-05T04:09:39.821076473Z","level":"WARN","msg":"ia no disponible","detalle":"el asistente no está disponible: gemini: Post \"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent\": context deadline exceeded"}
+# 13:14 UTC = 08:14 del 5 de diciembre · clave equivocada a propósito
+{"time":"2026-12-05T13:14:51.269599782Z","level":"WARN","msg":"ia no disponible","detalle":"el asistente no está disponible: groq: respondió 401: Invalid API Key"}
+# 13:21 y 13:22 UTC = 08:21 y 08:22 · el modelo de Groq que habíamos elegido ya no existía; se cambió a openai/gpt-oss-20b
+{"time":"2026-12-05T13:21:14.659367145Z","level":"WARN","msg":"ia no disponible","detalle":"el asistente no está disponible: groq: respondió 404: The model `llama-3.3-70b-versatile` does not exist or you do not have access to it."}
+{"time":"2026-12-05T13:22:52.593578972Z","level":"WARN","msg":"ia no disponible","detalle":"el asistente no está disponible: groq: respondió 404: The model `llama-3.3-70b-versatile` does not exist or you do not have access to it."}

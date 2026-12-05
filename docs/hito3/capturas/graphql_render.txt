@@ -1,0 +1,36 @@
+# Evidencia GraphQL — https://comunitario-api.onrender.com — 2026-12-04 21:29
+
+## 1. Sin token → 401
+{"errors":[{"message":"401: hace falta iniciar sesión"}]}
+
+HTTP 401
+
+## 2. Token de un miembro (jose) → 403, sin datos
+{"errors":[{"message":"403: solo el moderador puede ver los reportes","path":["resumenPorEstado"]}],"data":null}
+
+HTTP 403
+
+## 3. Moderador (luis): reporte 1, comentarios por estado
+{"data":{"resumenPorEstado":[{"estado":"aprobado","total":3},{"estado":"destacado","total":3},{"estado":"pendiente","total":2}]}}
+
+HTTP 200
+
+## 4. Moderador (luis): reporte 2, personas con más comentarios
+{"data":{"topAutores":[{"nombre":"Jose Fuentes","comentarios":6,"destacados":3},{"nombre":"Luis Anchundia","comentarios":1,"destacados":0},{"nombre":"miguel","comentarios":1,"destacados":0}]}}
+
+HTTP 200
+
+## 5. Moderador: consulta anidada dentro del límite (profundidad 4 de 6)
+{"data":{"topAutores":[{"nombre":"Jose Fuentes","recientes":[{"texto":"Vendo pan artesanal en el barrio, entrego a domicilio","estado":"aprobado","autor":{"nombre":"Jose Fuentes"}},{"texto":"como funciona tigo","estado":"destacado","autor":{"nombre":"Jose Fuentes"}}]}]}}
+
+HTTP 200
+
+## 6. Moderador: consulta que pasa el límite de profundidad (7 niveles) → 400, no se ejecuta
+{"errors":[{"message":"Field \"autor\" has depth 7 that exceeds max depth 6","locations":[{"line":1,"column":68}]}]}
+
+HTTP 400
+
+## 7. Moderador: límite fuera de rango → error 422 del servicio
+{"errors":[{"message":"422: el límite debe estar entre 1 y 20","path":["topAutores"]}],"data":null}
+
+HTTP 200

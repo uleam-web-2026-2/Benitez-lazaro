@@ -1,1 +1,10 @@
 .env
+
+.env.*
+!.env.example
+
+# instaladores y pruebas locales
+/pagos_etapa*.sh
+/aplicar_*.sh
+/probar_*.sh
+/crear_*.sh

@@ -1,48 +1,125 @@
 openapi: 3.0.3
 info:
   title: AyudaComún API
-  version: 0.2.0
+  version: 0.3.0
   license:
     name: Uso académico ULEAM
     url: https://www.uleam.edu.ec
   description: |
     Comunidad de soporte: los clientes comentan para ayudar a otros, los comentarios
-    útiles suman puntos y medallas simbólicas. Los endpoints marcados «(plan)» están
-    en el mapa del hito 1 pero se construyen después del hito 2.
+    útiles suman puntos y medallas simbólicas.
+
+    Este contrato describe lo que la API hace hoy: sesión y registro, comentarios y su
+    máquina de estados, el pago para destacar un comentario (el cobro lo hace otro
+    servicio y el resultado llega después), el asistente de IA que sugiere tema y
+    redacción, los reportes del moderador por GraphQL, el servidor MCP para agentes y
+    los avisos en vivo por WebSocket.
+
+    Todas las rutas piden el token de `/login` o `/registro` en la cabecera
+    `Authorization: Bearer <token>`, salvo las marcadas sin candado (`/salud`, `/login`
+    y `/registro`). Los errores de las rutas REST llegan como texto plano con un mensaje
+    para la persona.
 servers:
-    - url: /
+  - url: https://comunitario-api.onrender.com
+    description: Publicada en Render
+  - url: /
+    description: El mismo servidor que sirve este documento
 security:
   - bearerAuth: []
 tags:
   - name: Sesión
-    description: Inicio de sesión y token
+    description: Registro, inicio de sesión y token
   - name: Comentarios
     description: Comentarios de ayuda y su máquina de estados
+  - name: Pagos
+    description: Pago para destacar un comentario (cobro asíncrono, sin cobrar dos veces)
+  - name: Asistente
+    description: IA que sugiere tema y redacción para un borrador
   - name: Usuarios
     description: Miembros y moderadores de la comunidad
-  - name: Puntos y medallas
-    description: Reputación y recompensas simbólicas
+  - name: Reportes
+    description: Reportes del moderador por GraphQL
+  - name: Agentes
+    description: Servidor MCP para asistentes de IA
+  - name: Avisos
+    description: Avisos en vivo por WebSocket
+  - name: Estado
+    description: Revisión de que el servicio está vivo
 paths:
+  /salud:
+    get:
+      tags: [Estado]
+      operationId: verSalud
+      summary: Revisar que el servicio responde
+      security: []
+      responses:
+        '200':
+          description: El servicio está vivo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Salud' }
+              example: { estado: ok }
+        '405': { description: 'Solo se acepta GET (405)' }
+        '503': { $ref: '#/components/responses/NoDisponible' }
   /login:
     post:
       tags: [Sesión]
       operationId: iniciarSesion
       summary: Iniciar sesión y recibir el token
+      description: Máximo 5 intentos por minuto desde la misma dirección; el sexto responde 429.
       security: []
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/LoginEntrada' }
+            example: { usuario: luis, clave: luis-2026 }
       responses:
         '200':
           description: Token firmado (vale 1 hora)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Token' }
+              example: { token: ejemplo-de-token-firmado }
         '400': { $ref: '#/components/responses/JsonInvalido' }
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '422': { $ref: '#/components/responses/Invalido' }
+        '429': { $ref: '#/components/responses/DemasiadosIntentos' }
+  /registro:
+    post:
+      tags: [Sesión]
+      operationId: registrarse
+      summary: Crear una cuenta de miembro y entrar
+      description: |
+        Crea un miembro nuevo y devuelve su token, así que no hace falta iniciar sesión
+        después. Guarda de qué enlace llegó la persona (`origen`) y si aceptó que la
+        contacten. Máximo 10 registros por minuto desde la misma dirección.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistroEntrada' }
+            example:
+              nombre: Ana Mendoza
+              correo: ana.mendoza@correo.com
+              usuario: ana_mendoza
+              clave: ClaveSegura2026
+              origen: facebook
+              llego: '2026-12-05T14:30:00Z'
+              acepta_contacto: true
+      responses:
+        '201':
+          description: Cuenta creada; el token ya sirve
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Token' }
+              example: { token: ejemplo-de-token-firmado }
+        '400': { $ref: '#/components/responses/JsonInvalido' }
+        '409': { $ref: '#/components/responses/YaExiste' }
+        '422': { $ref: '#/components/responses/Invalido' }
+        '429': { $ref: '#/components/responses/DemasiadosIntentos' }
+        '501': { $ref: '#/components/responses/NoDisponible' }
   /comentarios:
     get:
       tags: [Comentarios]
@@ -66,6 +143,15 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Comentario' }
+              example:
+                - id: 7
+                  usuario_id: 1
+                  categoria_id: 3
+                  texto: Para cambiar la clave entra a Ajustes y toca «Cambiar clave».
+                  estado: aprobado
+                  moderador_id: 2
+                  creado: '2026-12-02T15:10:00Z'
+                  actualizado: '2026-12-02T16:00:00Z'
         '400': { $ref: '#/components/responses/ParametrosInvalidos' }
         '401': { $ref: '#/components/responses/NoAutenticado' }
     post:
@@ -77,16 +163,58 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ComentarioEntrada' }
+            example:
+              texto: Para pagar con tarjeta, primero agrega la tarjeta en tu perfil.
+              categoria_id: 2
       responses:
         '201':
           description: Comentario creado
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Comentario' }
+              example:
+                id: 12
+                usuario_id: 1
+                categoria_id: 2
+                texto: Para pagar con tarjeta, primero agrega la tarjeta en tu perfil.
+                estado: pendiente
+                moderador_id: null
+                creado: '2026-12-05T10:00:00Z'
+                actualizado: '2026-12-05T10:00:00Z'
         '400': { $ref: '#/components/responses/JsonInvalido' }
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '403': { $ref: '#/components/responses/SinPermiso' }
         '422': { $ref: '#/components/responses/Invalido' }
+  /comentarios/sugerir:
+    post:
+      tags: [Asistente]
+      operationId: sugerirComentario
+      summary: Pedir a la IA un tema y una redacción más clara para un borrador
+      description: |
+        No guarda nada: la persona acepta o ignora la sugerencia y publica con
+        `POST /comentarios`. Máximo 10 llamadas por persona y por hora (configurable, de 1 a 20);
+        la siguiente responde 429. Si el proveedor de IA no responde a tiempo o falla,
+        responde 503 y la persona puede seguir escribiendo a mano.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SugerenciaEntrada' }
+            example: { texto: no se como pagar mi factura con la tarjeta ayuda }
+      responses:
+        '200':
+          description: Tema sugerido y, si mejora, una redacción más clara
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sugerencia' }
+              example:
+                categoria_id: 2
+                texto: No sé cómo pagar mi factura con tarjeta. ¿Alguien me indica los pasos?
+        '400': { $ref: '#/components/responses/JsonInvalido' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Invalido' }
+        '429': { $ref: '#/components/responses/DemasiadosIntentos' }
+        '503': { $ref: '#/components/responses/NoDisponible' }
   /comentarios/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -100,6 +228,15 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Comentario' }
+              example:
+                id: 7
+                usuario_id: 1
+                categoria_id: 3
+                texto: Para cambiar la clave entra a Ajustes y toca «Cambiar clave».
+                estado: aprobado
+                moderador_id: 2
+                creado: '2026-12-02T15:10:00Z'
+                actualizado: '2026-12-02T16:00:00Z'
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
     delete:
@@ -121,22 +258,93 @@ paths:
       description: |
         pendiente → aprobado → destacado. Cualquier otra transición responde 422.
         Al pasar a destacado se suman 10 puntos y se otorga la medalla que corresponda.
+        Si el autor tiene la pantalla abierta, recibe un aviso en vivo por WebSocket.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/CambioEstado' }
+            example: { estado: aprobado }
       responses:
         '200':
           description: Comentario actualizado
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Comentario' }
+              example:
+                id: 12
+                usuario_id: 1
+                categoria_id: 2
+                texto: Para pagar con tarjeta, primero agrega la tarjeta en tu perfil.
+                estado: aprobado
+                moderador_id: 2
+                creado: '2026-12-05T10:00:00Z'
+                actualizado: '2026-12-05T10:20:00Z'
         '400': { $ref: '#/components/responses/JsonInvalido' }
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '403': { $ref: '#/components/responses/SinPermiso' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
         '422': { $ref: '#/components/responses/Invalido' }
+  /comentarios/{id}/pago:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Pagos]
+      operationId: pagarParaDestacar
+      summary: Pagar para destacar un comentario aprobado (solo su autor)
+      description: |
+        Cuesta 5,00 USD (500 centavos); el cupón `AYUDA20` da 20 % de descuento.
+        La API no cobra: deja el pedido en una cola y responde 202 con el pago en
+        estado `pendiente`. El servicio de pagos cobra y devuelve el resultado por la
+        misma cola; cuando llega, el comentario pasa a destacado y la persona recibe un
+        aviso. Un mismo pago nunca se cobra dos veces, aunque el mensaje llegue repetido.
+        Consulte el avance con `GET /comentarios/{id}/pago`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PagoEntrada' }
+            example: { tarjeta: '4242424242424242', cupon: AYUDA20 }
+      responses:
+        '202':
+          description: Pedido recibido; todavía no está cobrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pago' }
+              example:
+                comentario_id: 12
+                estado: pendiente
+                monto: 500
+                cupon: AYUDA20
+                monto_cobrado: 0
+                motivo: ''
+        '400': { $ref: '#/components/responses/JsonInvalido' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Invalido' }
+        '503': { $ref: '#/components/responses/NoDisponible' }
+    get:
+      tags: [Pagos]
+      operationId: verPago
+      summary: Ver cómo va el pago de un comentario (solo su autor)
+      responses:
+        '200':
+          description: El pago, con su estado actual
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pago' }
+              example:
+                comentario_id: 12
+                estado: aprobado
+                monto: 500
+                cupon: AYUDA20
+                monto_cobrado: 400
+                motivo: ''
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
   /usuarios:
     get:
       tags: [Usuarios]
@@ -150,69 +358,137 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Usuario' }
+              example:
+                - id: 1
+                  negocio_id: 1
+                  nombre: José Fuentes
+                  correo: jose@correo.com
+                  rol: miembro
+                  reputacion: 30
+                  creado: '2026-11-20T09:00:00Z'
         '401': { $ref: '#/components/responses/NoAutenticado' }
-  /categorias:
-    get:
-      tags: [Comentarios]
-      operationId: listarCategorias
-      summary: Listar categorías de ayuda (plan)
+  /graphql:
+    post:
+      tags: [Reportes]
+      operationId: consultarReportes
+      summary: Reportes del moderador (GraphQL, solo lectura)
+      description: |
+        Dos consultas, solo para moderadores: `resumenPorEstado` (cuántos comentarios hay
+        en cada estado) y `topAutores` (quiénes participan más). El esquema completo está en
+        `docs/esquema.graphql`.
+
+        Reglas: sin token, 401; con token de un miembro, 403 y sin datos; una consulta con
+        más de 6 niveles de anidación se rechaza con 400 antes de ejecutarse. Un límite
+        fuera de 1 a 20 responde 200 con un error 422 dentro de `errors`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsultaGraphQL' }
+            examples:
+              resumen:
+                summary: Comentarios por estado
+                value: { query: '{ resumenPorEstado { estado total } }' }
+              autores:
+                summary: Quiénes participan más, con su último comentario
+                value: { query: '{ topAutores(limite: 5) { nombre comentarios destacados recientes(limite: 1) { texto estado } } }' }
       responses:
         '200':
-          description: Lista de categorías
+          description: Resultado en `data` (o `errors` si el servicio rechazó un dato)
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/Categoria' }
-        '401': { $ref: '#/components/responses/NoAutenticado' }
-  /usuarios/{id}/puntos:
-    parameters:
-      - $ref: '#/components/parameters/Id'
-    get:
-      tags: [Puntos y medallas]
-      operationId: listarPuntosDeUsuario
-      summary: Historial de puntos de un usuario (plan)
+              schema: { $ref: '#/components/schemas/RespuestaGraphQL' }
+              example:
+                data:
+                  resumenPorEstado:
+                    - { estado: aprobado, total: 3 }
+                    - { estado: destacado, total: 3 }
+                    - { estado: pendiente, total: 2 }
+        '400':
+          description: El JSON no trae `query`, la consulta está mal escrita o pasa de 6 niveles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespuestaGraphQL' }
+              example:
+                errors:
+                  - message: Field "autor" has depth 7 that exceeds max depth 6
+        '401':
+          description: Falta el token o es inválido (401)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespuestaGraphQL' }
+              example: { errors: [{ message: '401: hace falta iniciar sesión' }] }
+        '403':
+          description: El token es de un miembro; solo el moderador ve los reportes (403)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespuestaGraphQL' }
+              example:
+                errors:
+                  - message: '403: solo el moderador puede ver los reportes'
+                    path: [resumenPorEstado]
+                data: null
+  /mcp:
+    post:
+      tags: [Agentes]
+      operationId: servidorMcp
+      summary: Servidor MCP (Streamable HTTP) para asistentes de IA
+      description: |
+        Mensajes JSON-RPC del Model Context Protocol. Ofrece cuatro herramientas (`mis_comentarios`, `ver_comentario`,
+        `escribir_comentario` y `cambiar_estado`), con los mismos permisos que la API: lo que un
+        miembro no puede hacer aquí, tampoco. Un permiso negado vuelve como resultado con
+        `isError: true` y un mensaje que empieza con el código (403, 404 o 422).
+
+        El token va en `Authorization: Bearer <token>` o, si el asistente no deja poner
+        cabeceras, en la dirección: `/mcp?token=<token>`. Cada petición se atiende sola
+        (sin sesión guardada en el servidor).
+      parameters:
+        - name: token
+          in: query
+          required: false
+          description: El mismo token de la API, para asistentes que no pueden poner cabeceras
+          schema: { type: string }
+        - name: Accept
+          in: header
+          required: true
+          description: Debe aceptar `application/json` y `text/event-stream`
+          schema: { type: string, example: 'application/json, text/event-stream' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MensajeJsonRpc' }
+            example: { jsonrpc: '2.0', id: 1, method: tools/list }
       responses:
         '200':
-          description: Movimientos de puntos
+          description: Respuesta JSON-RPC (la lista de herramientas, o el resultado de una)
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/Punto' }
+              schema: { $ref: '#/components/schemas/MensajeJsonRpc' }
+              example: { jsonrpc: '2.0', id: 1, result: { tools: [] } }
+        '400': { $ref: '#/components/responses/JsonInvalido' }
         '401': { $ref: '#/components/responses/NoAutenticado' }
-        '404': { $ref: '#/components/responses/NoEncontrado' }
-  /medallas:
+  /ws:
     get:
-      tags: [Puntos y medallas]
-      operationId: listarMedallas
-      summary: Catálogo de medallas (plan)
+      tags: [Avisos]
+      operationId: abrirAvisos
+      summary: Abrir el canal de avisos en vivo (WebSocket)
+      description: |
+        El navegador no puede poner cabeceras en un WebSocket, así que el token va en la
+        dirección: `wss://…/ws?token=<token>`. La API avisa por aquí cuando un moderador
+        revisa un comentario de la persona, cuando un pago se resuelve y, a los
+        moderadores, cuando llega un comentario nuevo. Solo se aceptan los orígenes
+        permitidos.
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
       responses:
-        '200':
-          description: Lista de medallas
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/Medalla' }
+        '101': { description: Conexión cambiada a WebSocket }
         '401': { $ref: '#/components/responses/NoAutenticado' }
-  /usuarios/{id}/medallas:
-    parameters:
-      - $ref: '#/components/parameters/Id'
-    get:
-      tags: [Puntos y medallas]
-      operationId: listarMedallasDeUsuario
-      summary: Medallas ganadas por un usuario (plan)
-      responses:
-        '200':
-          description: Medallas del usuario
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/UsuarioMedalla' }
-        '401': { $ref: '#/components/responses/NoAutenticado' }
-        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
 components:
   securitySchemes:
     bearerAuth:
@@ -225,38 +501,74 @@ components:
       in: path
       required: true
       schema: { type: integer, minimum: 1 }
+      example: 12
   responses:
     JsonInvalido:
       description: El cuerpo no es un JSON válido (400)
       content:
         text/plain:
           schema: { type: string }
+          example: JSON inválido
     ParametrosInvalidos:
       description: page o limit inválidos, o estado fuera de la lista (400)
       content:
         text/plain:
           schema: { type: string }
+          example: El estado debe ser pendiente, aprobado o destacado
     NoAutenticado:
       description: Falta el token, está vencido o es inválido (401)
       content:
         text/plain:
           schema: { type: string }
+          example: Entra con tu usuario y tu clave
     SinPermiso:
-      description: El rol del token no puede hacer esto, o la suscripción del negocio no está activa (403)
+      description: El rol del token no puede hacer esto, o el comentario no es suyo (403)
       content:
         text/plain:
           schema: { type: string }
+          example: Solo el dueño del comentario puede pagar por destacarlo
     NoEncontrado:
       description: No existe el registro (404)
       content:
         text/plain:
           schema: { type: string }
-    Invalido:
-      description: El JSON es válido pero la regla del negocio lo rechaza, por ejemplo una transición prohibida (422)
+          example: Registro no encontrado
+    YaExiste:
+      description: Ese usuario o ese correo ya están registrados (409)
       content:
         text/plain:
           schema: { type: string }
+          example: Ese usuario o ese correo ya están registrados
+    Conflicto:
+      description: El comentario no está aprobado, o ya tiene un pago en curso o aprobado (409)
+      content:
+        text/plain:
+          schema: { type: string }
+          example: Ese comentario ya tiene un pago en curso o ya fue aprobado
+    Invalido:
+      description: El JSON es válido pero la regla del negocio lo rechaza, por ejemplo una transición prohibida o un dato fuera de rango (422)
+      content:
+        text/plain:
+          schema: { type: string }
+          example: La clave debe tener entre 8 y 72 caracteres
+    DemasiadosIntentos:
+      description: Pasó el límite de peticiones; espere antes de intentar de nuevo (429)
+      content:
+        text/plain:
+          schema: { type: string }
+          example: Usaste el asistente muchas veces en la última hora. Puedes seguir escribiendo tu comentario a mano.
+    NoDisponible:
+      description: El servicio de apoyo no está disponible en este momento (503, o 501 si no está activado)
+      content:
+        text/plain:
+          schema: { type: string }
+          example: El asistente no está disponible en este momento. Puedes escribir tu comentario a mano.
   schemas:
+    Salud:
+      type: object
+      required: [estado]
+      properties:
+        estado: { type: string, example: ok }
     Estado:
       type: string
       enum: [pendiente, aprobado, destacado]
@@ -269,6 +581,32 @@ components:
       properties:
         usuario: { type: string, example: luis }
         clave: { type: string, example: luis-2026 }
+    RegistroEntrada:
+      type: object
+      required: [nombre, correo, usuario, clave]
+      properties:
+        nombre: { type: string, minLength: 2, maxLength: 80, example: Ana Mendoza }
+        correo: { type: string, format: email, maxLength: 120, example: ana.mendoza@correo.com }
+        usuario:
+          type: string
+          pattern: '^[a-z0-9_]{3,30}$'
+          description: Minúsculas, sin espacios, de 3 a 30 letras, números o guion bajo
+          example: ana_mendoza
+        clave: { type: string, minLength: 8, maxLength: 72, example: ClaveSegura2026 }
+        origen:
+          type: string
+          maxLength: 30
+          description: De qué enlace llegó la persona (por ejemplo facebook); si falta, queda como directo
+          example: facebook
+        llego:
+          type: string
+          format: date-time
+          description: Cuándo entró por el enlace; lo manda el cliente y se ignora si es futura o de hace más de 60 días
+          example: '2026-12-05T14:30:00Z'
+        acepta_contacto:
+          type: boolean
+          description: Si aceptó que la contacten para saber cómo le fue
+          example: true
     Token:
       type: object
       required: [token]
@@ -285,6 +623,69 @@ components:
       required: [estado]
       properties:
         estado: { $ref: '#/components/schemas/Estado' }
+    SugerenciaEntrada:
+      type: object
+      required: [texto]
+      properties:
+        texto: { type: string, minLength: 5, maxLength: 1000, description: El borrador de la persona }
+    Sugerencia:
+      type: object
+      required: [categoria_id, texto]
+      properties:
+        categoria_id: { type: integer, description: El tema sugerido }
+        texto: { type: string, description: Una redacción más clara; vacía si el borrador ya está bien }
+    PagoEntrada:
+      type: object
+      required: [tarjeta]
+      properties:
+        tarjeta:
+          type: string
+          description: |
+            Número de tarjeta del cobro simulado. 4242424242424242 se acepta,
+            4000000000000002 se rechaza y cualquier otro número no es válido.
+          example: '4242424242424242'
+        cupon: { type: string, description: 'Código de descuento, si tiene', example: AYUDA20 }
+    Pago:
+      type: object
+      required: [comentario_id, estado, monto, monto_cobrado]
+      properties:
+        comentario_id: { type: integer }
+        estado:
+          type: string
+          enum: [pendiente, aprobado, rechazado]
+        monto: { type: integer, description: 'Centavos, antes del cupón' }
+        cupon: { type: string }
+        monto_cobrado: { type: integer, description: Centavos que cobró el servicio de pagos (0 mientras está pendiente) }
+        motivo: { type: string, description: 'Por qué se rechazó, si se rechazó' }
+    ConsultaGraphQL:
+      type: object
+      required: [query]
+      properties:
+        query: { type: string, description: El texto de la consulta }
+        operationName: { type: string }
+        variables: { type: object, additionalProperties: true }
+    RespuestaGraphQL:
+      type: object
+      properties:
+        data: { type: object, nullable: true, additionalProperties: true }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              message: { type: string }
+              path:
+                type: array
+                items: { type: string }
+    MensajeJsonRpc:
+      type: object
+      required: [jsonrpc]
+      properties:
+        jsonrpc: { type: string, enum: ['2.0'] }
+        id: { type: integer }
+        method: { type: string, example: tools/list }
+        params: { type: object, additionalProperties: true }
+        result: { type: object, additionalProperties: true }
     Comentario:
       type: object
       properties:
@@ -312,21 +713,6 @@ components:
         medallas:
           type: array
           items: { $ref: '#/components/schemas/UsuarioMedalla' }
-    Categoria:
-      type: object
-      properties:
-        id: { type: integer }
-        nombre: { type: string }
-        descripcion: { type: string }
-    Punto:
-      type: object
-      properties:
-        id: { type: integer }
-        usuario_id: { type: integer }
-        comentario_id: { type: integer, nullable: true }
-        cantidad: { type: integer }
-        motivo: { type: string }
-        creado: { type: string, format: date-time }
     Medalla:
       type: object
       properties:

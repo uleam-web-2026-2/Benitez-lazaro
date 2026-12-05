@@ -1,0 +1,10 @@
+Servidor comunitario corriendo en http://localhost:8080
+2026/11/27 21:07:05 "POST http://localhost:8080/login HTTP/1.1" from 172.20.0.1 - 200 198B in 31.025026ms
+2026/11/27 21:07:07 "POST http://localhost:8080/login HTTP/1.1" from 172.20.0.1 - 200 197B in 25.758569ms
+2026/11/27 21:07:46 "POST http://localhost:8080/login HTTP/1.1" from 172.20.0.1 - 200 198B in 23.552416ms
+2026/11/27 21:07:46 "POST http://localhost:8080/login HTTP/1.1" from 172.20.0.1 - 200 201B in 24.445403ms
+2026/11/27 21:07:46 "POST http://localhost:8080/comentarios HTTP/1.1" from 172.20.0.1 - 201 215B in 11.210415ms
+2026/11/27 21:07:46 "PATCH http://localhost:8080/comentarios/4/estado HTTP/1.1" from 172.20.0.1 - 200 208B in 4.390402ms
+2026/11/27 21:07:48 "PATCH http://localhost:8080/comentarios/4/estado HTTP/1.1" from 172.20.0.1 - 200 209B in 9.688803ms
+2026/11/27 21:10:36 "GET http://localhost:8080/ws?token=BORRADO HTTP/1.1" from 172.20.0.1 - 101 0B in 3m28.796282924s
+2026/11/27 21:10:36 "GET http://localhost:8080/ws?token=BORRADO HTTP/1.1" from 172.20.0.1 - 101 0B in 3m31.029245617s

@@ -44,13 +44,15 @@ type Negocio struct {
 
 // 2. Usuario: persona de la comunidad de un negocio (miembro o moderador).
 type Usuario struct {
-	ID         uint      `gorm:"primaryKey" json:"id"`
-	NegocioID  uint      `gorm:"not null;index" json:"negocio_id"`
-	Nombre     string    `gorm:"not null" json:"nombre"`
-	Correo     string    `gorm:"not null;uniqueIndex" json:"correo"`
-	Rol        string    `gorm:"not null;default:miembro" json:"rol"`
-	Reputacion int       `gorm:"not null;default:0" json:"reputacion"`
-	Creado     time.Time `json:"creado"`
+	ID             uint      `gorm:"primaryKey" json:"id"`
+	NegocioID      uint      `gorm:"not null;index" json:"negocio_id"`
+	Nombre         string    `gorm:"not null" json:"nombre"`
+	Correo         string    `gorm:"not null;uniqueIndex" json:"correo"`
+	Rol            string    `gorm:"not null;default:miembro" json:"rol"`
+	Reputacion     int       `gorm:"not null;default:0" json:"reputacion"`
+	Origen         string    `gorm:"size:30;not null;default:directo" json:"-"`
+	AceptaContacto bool      `gorm:"not null;default:false" json:"-"`
+	Creado         time.Time `json:"creado"`
 
 	Comentarios []Comentario     `json:"comentarios,omitempty"`
 	Puntos      []Punto          `json:"puntos,omitempty"`
@@ -77,16 +79,18 @@ type Categoria struct {
 
 // 5. Comentario (corregida): ya no guarda la medalla como texto;
 // tiene categoría, quién lo moderó, fecha de cambio y borrado lógico.
+// Taller 10: sin etiquetas json. Lo que entra y sale por HTTP son los DTO
+// de internal/comentarios/handler/dtos.go.
 type Comentario struct {
-	ID          uint           `gorm:"primaryKey" json:"id"`
-	UsuarioID   uint           `gorm:"not null;index" json:"usuario_id"`
-	CategoriaID *uint          `gorm:"index" json:"categoria_id"`
-	Texto       string         `gorm:"not null;size:1000" json:"texto"`
-	Estado      string         `gorm:"not null;default:pendiente;index" json:"estado"`
-	ModeradorID *uint          `json:"moderador_id"`
-	Creado      time.Time      `json:"creado"`
-	Actualizado time.Time      `json:"actualizado"`
-	Eliminado   gorm.DeletedAt `gorm:"index" json:"-"`
+	ID          uint   `gorm:"primaryKey"`
+	UsuarioID   uint   `gorm:"not null;index"`
+	CategoriaID *uint  `gorm:"index"`
+	Texto       string `gorm:"not null;size:1000"`
+	Estado      string `gorm:"not null;default:pendiente;index"`
+	ModeradorID *uint
+	Creado      time.Time
+	Actualizado time.Time
+	Eliminado   gorm.DeletedAt `gorm:"index"`
 }
 
 // 6. Punto: libro de movimientos. Cada fila es una suma de puntos.
@@ -119,7 +123,7 @@ type UsuarioMedalla struct {
 
 // Todas devuelve las tablas en orden de migración (padres primero).
 func Todas() []any {
-	return []any{&Negocio{}, &Usuario{}, &Cuenta{}, &Categoria{}, &Comentario{}, &Punto{}, &Medalla{}, &UsuarioMedalla{}}
+	return []any{&Negocio{}, &Usuario{}, &Cuenta{}, &Categoria{}, &Comentario{}, &Punto{}, &Medalla{}, &UsuarioMedalla{}, &Evento{}, &SolicitudPago{}}
 }
 
 // TodasAlReves sirve para borrar tablas (hijas primero).

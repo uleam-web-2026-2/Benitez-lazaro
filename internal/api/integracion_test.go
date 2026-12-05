@@ -25,7 +25,7 @@ func servidor(t *testing.T) http.Handler {
 	f := pruebas.Nuevo(hash)
 	h := &handler.Manejador{Servicio: servicio.Nuevo(f)}
 	a := &auth.Manejador{Cuentas: f, Secreto: secreto, Vida: time.Hour}
-	return api.Router(h, a, secreto)
+	return api.Router(h, a, secreto, nil)
 }
 
 func enviar(srv http.Handler, metodo, ruta, token, cuerpo string) *httptest.ResponseRecorder {

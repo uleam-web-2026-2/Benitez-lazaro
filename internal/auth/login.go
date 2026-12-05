@@ -14,9 +14,10 @@ type CuentaRepo interface {
 }
 
 type Manejador struct {
-	Cuentas CuentaRepo
-	Secreto []byte
-	Vida    time.Duration
+	Cuentas   CuentaRepo
+	Secreto   []byte
+	Vida      time.Duration
+	Registros RegistroRepo // opcional: sin él, /registro responde 501
 }
 
 // POST /login → { "token": "..." }

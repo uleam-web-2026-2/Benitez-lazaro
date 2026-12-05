@@ -1,0 +1,9 @@
+HTTP/1.1 401 Unauthorized
+Access-Control-Allow-Origin: http://localhost:5173
+Content-Type: text/plain; charset=utf-8
+Vary: Origin
+X-Content-Type-Options: nosniff
+Date: Fri, 27 Nov 2026 20:59:08 GMT
+Content-Length: 44
+
+sin sesión: falta el token o no es válido

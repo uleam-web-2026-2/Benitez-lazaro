@@ -42,8 +42,10 @@ type Repositorio interface {
 }
 
 type Servicio struct {
-	Repo  Repositorio
-	Ahora func() time.Time
+	Repo   Repositorio
+	Ahora  func() time.Time
+	avisos Avisador         // si es nil, el servicio no avisa
+	pagos  RepositorioPagos // si es nil, no hay pagos
 }
 
 func Nuevo(r Repositorio) *Servicio { return &Servicio{Repo: r, Ahora: time.Now} }
@@ -82,6 +84,10 @@ func (s *Servicio) Crear(usuarioID uint, texto string, categoriaID *uint) (*mode
 	if err := s.Repo.CrearComentario(c); err != nil {
 		return nil, err
 	}
+	// Después de guardar: les avisamos a quienes administran que hay uno nuevo.
+	if s.avisos != nil {
+		s.avisos.EnviarAAdministradores(Aviso{Tipo: "comentario_nuevo", ID: c.ID, Estado: c.Estado})
+	}
 	return c, nil
 }
 
@@ -111,6 +117,12 @@ func (s *Servicio) Borrar(id uint) error { return s.Repo.BorrarComentario(id) }
 // Al destacar: suma puntos, actualiza reputación y otorga la medalla que corresponda,
 // todo en UNA transacción.
 func (s *Servicio) CambiarEstado(moderadorID, id uint, nuevo string) (*modelos.Comentario, error) {
+	return s.cambiarEstado(&moderadorID, id, nuevo)
+}
+
+// cambiarEstado es CambiarEstado con el moderador opcional: es nil cuando el cambio
+// lo causa un pago aprobado, que no deja a ningun moderador como autor.
+func (s *Servicio) cambiarEstado(moderador *uint, id uint, nuevo string) (*modelos.Comentario, error) {
 	if !EstadoValido(nuevo) {
 		return nil, ErrEstadoInvalido
 	}
@@ -124,7 +136,9 @@ func (s *Servicio) CambiarEstado(moderadorID, id uint, nuevo string) (*modelos.C
 
 	err = s.Repo.EnTransaccion(func(tx Repositorio) error {
 		c.Estado = nuevo
-		c.ModeradorID = &moderadorID
+		if moderador != nil {
+			c.ModeradorID = moderador
+		}
 		c.Actualizado = s.Ahora()
 		if err := tx.GuardarComentario(c); err != nil {
 			return err
@@ -156,6 +170,11 @@ func (s *Servicio) CambiarEstado(moderadorID, id uint, nuevo string) (*modelos.C
 	})
 	if err != nil {
 		return nil, err
+	}
+	// Después de guardar: no se avisa de algo que no quedó en la base.
+	// Se le avisa al dueño del comentario, y a nadie más.
+	if s.avisos != nil {
+		s.avisos.Enviar(LlaveAviso(c.UsuarioID), Aviso{Tipo: "estado_cambiado", ID: c.ID, Estado: c.Estado})
 	}
 	return c, nil
 }

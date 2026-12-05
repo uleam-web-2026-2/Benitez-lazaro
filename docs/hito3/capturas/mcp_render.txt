@@ -1,0 +1,57 @@
+clave de jose: 
+clave de luis: 
+tokens: 185 188 (deben ser numeros grandes)
+=== 1. sin token: debe ser 401
+no bearer token
+
+  -> HTTP 401
+=== 2. con un token falso: debe ser 401
+invalid token
+
+  -> HTTP 401
+=== 3. lista de herramientas (jose, por cabecera)
+"name":"cambiar_estado"
+"name":"escribir_comentario"
+"name":"mis_comentarios"
+"name":"ver_comentario"
+=== 4. lo mismo con el token en la direccion (?token=)
+"name":"cambiar_estado"
+"name":"escribir_comentario"
+"name":"mis_comentarios"
+"name":"ver_comentario"
+=== 5. mis_comentarios de jose: solo los suyos
+event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"comentarios\":[{\"categoria_id\":3,\"creado\":\"2026-12-05T00:49:10.110308Z\",\"estado\":\"destacado\",\"id\":7,\"texto\":\"como funciona tigo\",\"usuario_id\":1},{\"creado\":\"2026-12-05T00:33:01.870125Z\",\"estado\":\"destacado\",\"id\":6,\"texto\":\"Panader�a abierta hasta tarde\",\"usuario_id\":1},{\"creado\":\"2026-12-05T00:32:06.946449Z\",\"estado\":\"pendiente\",\"id\":5,\"texto\":\"Panader�a abierta hasta tarde\",\"usuario_id\":1},{\"categoria_id\":2,\"creado\":\"2026-12-04T02:20:19.602402Z\",\"estado\":\"aprobado\",\"id\":2,\"texto\":\"La transferencia se verifica en 24 horas hábiles.\",\"usuario_id\":1},{\"categoria_id\":1,\"creado\":\"2026-12-04T02:20:19.602402Z\",\"estado\":\"destacado\",\"id\":1,\"texto\":\"Para reiniciar el router espera 30 segundos antes de encenderlo.\",\"usua
+=== 6. jose escribe un comentario por MCP (queda pendiente)
+event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"categoria_id\":3,\"creado\":\"2026-12-05T02:13:03.062319759Z\",\"estado\":\"pendiente\",\"id\":8,\"texto\":\"Vendo pan artesanal en el barrio, entrego a domicilio\",\"usuario_id\":1}"}],"structuredContent":{"categoria_id":3,"creado":"2026-12-05T02:13:03.062319759Z","estado":"pendiente","id":8,"texto":"Vendo pan artesanal en el barrio, entrego a domicilio","usuario_id":1}}}
+
+
+  -> HTTP 200
+
+   comentario 8
+=== 7. jose intenta cambiar_estado: debe dar 403 y el comentario NO cambia
+event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"403: sin permiso: solo un moderador cambia el estado"}],"isError":true}}
+
+
+  -> HTTP 200
+
+   estado segun la API:
+"estado":"pendiente"
+=== 8. luis (moderador) aprueba por MCP
+event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"categoria_id\":3,\"creado\":\"2026-12-05T02:13:03.062319Z\",\"estado\":\"aprobado\",\"id\":8,\"texto\":\"Vendo pan artesanal en el barrio, entrego a domicilio\",\"usuario_id\":1}"}],"structuredContent":{"categoria_id":3,"creado":"2026-12-05T02:13:03.062319Z","estado":"aprobado","id":8,"texto":"Vendo pan artesanal en el barrio, entrego a domicilio","usuario_id":1}}}
+
+
+  -> HTTP 200
+
+   estado segun la API:
+"estado":"aprobado"
+=== 9. luis intenta una transicion prohibida: debe dar 422
+event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"422: transición de estado no permitida"}],"isError":true}}
+
+
+  -> HTTP 200
+
