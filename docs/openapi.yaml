@@ -434,8 +434,8 @@ paths:
       operationId: servidorMcp
       summary: Servidor MCP (Streamable HTTP) para asistentes de IA
       description: |
-        Mensajes JSON-RPC del Model Context Protocol. Ofrece herramientas para listar,
-        ver, crear y aprobar comentarios, con los mismos permisos que la API: lo que un
+        Mensajes JSON-RPC del Model Context Protocol. Ofrece cuatro herramientas (`mis_comentarios`, `ver_comentario`,
+        `escribir_comentario` y `cambiar_estado`), con los mismos permisos que la API: lo que un
         miembro no puede hacer aquí, tampoco. Un permiso negado vuelve como resultado con
         `isError: true` y un mensaje que empieza con el código (403, 404 o 422).
 

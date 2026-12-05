@@ -146,3 +146,58 @@ La llave del mapa es el id del usuario escrito como texto: `servicio.LlaveAviso(
 
 ### D4 · Cómo sabe a quién avisar
 El rol de cada conexión sale del token: `Avisos.Conectar` verifica el token con `auth.Verificar` y guarda `Claims.Rol` junto al canal de esa conexión (`Suscribir(quien, c.Rol)` en `internal/transporte/avisos.go`). Ese rol lo firmó el servidor al iniciar sesión (viene de `cuenta.Persona.Rol`), así que el cliente no puede cambiarlo. Qué rol administra se decide en `Avisos`, no en el servicio: `main.go` lo escribe una vez, `transporte.NuevosAvisos(..., modelos.RolModerador)`, y `EnviarAAdministradores` solo escribe en las conexiones de ese rol. El servicio (`Servicio.Crear`) solo dice «avisa a quienes administran» y no menciona ni el rol ni el WebSocket, por eso sigue sin saber de ninguno de los dos y sus pruebas siguen con un avisador falso. Si a alguien le cambian el rol con la conexión abierta, la conexión conserva el rol con que se abrió (el del token de entonces) y sigue recibiendo, o no, lo que le tocaba hasta que la cierre; el rol nuevo vale desde su siguiente inicio de sesión, que trae un token nuevo. Habría que cerrar sus conexiones cuando se cambia un rol; no lo hicimos.
+
+## Hito 3 · pagos, tiempo real, reportes, IA y agentes
+
+### Q1 · Una cola en PostgreSQL y no un broker
+**Qué elegimos:** la API no cobra: deja el pedido en la tabla `cola.mensajes` (tema `cobro_pedido`) y el servicio de pagos lo lee cada 2 segundos con `FOR UPDATE SKIP LOCKED`. La respuesta vuelve por la misma tabla (tema `cobro_resuelto`). El pedido se escribe en la misma transacción que la fila de `solicitudes_pago` (`internal/comentarios/repositorio/pagos.go`, `PedirCobro`), así que no puede quedar un pedido sin su solicitud ni una solicitud sin su pedido. La cola vive en el esquema `cola` de la base de la API; el servicio de pagos entra con un rol propio, `pagos_cola`, que solo toca ese esquema, y guarda sus cobros en su propia base, `pagos`.
+
+**Qué descartamos:** un broker (RabbitMQ, Redis, Kafka) y una llamada HTTP directa de la API a pagos. El broker agrega un servicio más que desplegar y pagar en Render, y escribir «guardar en la base» y «publicar en el broker» como una sola operación exige un patrón más (la bandeja de salida) que aquí ya tenemos gratis porque la cola es una tabla. La llamada directa hace que la API dependa de que pagos esté despierto: si pagos está caído, el pago falla en la cara de la persona. Con la cola, la API responde 202 y el cobro se hace cuando pagos vuelva.
+
+**Por qué, para nuestro negocio:** el volumen es de decenas de pagos al día, no de miles por segundo, y el plan gratuito no justifica otro servicio. Lo que cuesta: el aviso puede tardar hasta 2 segundos en salir de la cola (es un sondeo), y la entrega es «al menos una vez», así que el mismo mensaje puede llegar repetido. Esa segunda consecuencia es exactamente la que resuelve Q2.
+
+### Q2 · Cómo evitamos cobrar dos veces
+**Qué elegimos:** una clave de idempotencia por pedido. La API la guarda en `solicitudes_pago.clave` (índice único) y la manda en el mensaje. El servicio de pagos la usa como llave primaria de su tabla `cobros` y registra con `INSERT … ON CONFLICT (clave) DO NOTHING RETURNING clave`: si no devuelve fila, ese cobro ya existía y no se cobra otra vez; solo se vuelve a enviar el resultado que ya estaba guardado. En la API, el servicio rechaza con 409 un segundo pago de un comentario que ya tiene uno en curso o aprobado (`ErrPagoEnCurso`).
+
+**Qué descartamos:** confiar en que la cola entrega una sola vez, o revisar «¿ya cobré?» con un `SELECT` antes de insertar. Lo primero no es cierto con un sondeo que puede reintentar; lo segundo tiene una carrera: dos copias del servicio leen «no existe» a la vez y las dos cobran. La llave primaria la decide la base, no el código, y no tiene esa carrera.
+
+**Por qué:** cobrar dos veces a un cliente es el peor error posible en este módulo. Lo comprobamos en dos niveles: `TestMismoPagoDosVecesSeCobraUnaVez` (`pagos/internal/cobros`) y `TestLaClaveRepetidaNoSeInsertaDosVeces` (`pagos/internal/almacen`), que corre contra un PostgreSQL de verdad en la integración continua.
+
+### Q3 · WebSocket para los avisos del pago
+**Qué elegimos:** el mismo canal WebSocket de la semana 13 (`/ws`, `internal/transporte/avisos.go`). Cuando pagos responde, el servicio cambia el comentario a destacado y avisa solo al dueño, con el mismo `LlaveAviso`. El cliente, además, consulta `GET /comentarios/{id}/pago` cada 3 segundos mientras la pantalla de pago está abierta.
+
+**Qué descartamos:** solo sondeo, y SSE. Las razones de fondo están en la decisión D1 de la semana 13 (el aviso es del servidor hacia el cliente, `EventSource` tampoco deja poner `Authorization`, y WebSocket funciona también para una app móvil).
+
+**Por qué:** el aviso en vivo es lo que se ve bien en una demostración, pero un aviso se puede perder (el búfer de la conexión es de 8 y, si se llena, se descarta). El sondeo de 3 segundos es la red de seguridad: si el aviso no llega, la pantalla se entera igual. Lo que cuesta: dos caminos para lo mismo y una petición extra cada 3 segundos, pero solo mientras alguien espera su pago.
+
+### Q4 · GraphQL para los reportes y REST para lo demás
+**Qué elegimos:** un único `POST /graphql` con dos consultas de solo lectura, `resumenPorEstado` y `topAutores`, para la pantalla «Reportes» del moderador. Usamos `graph-gophers/graphql-go` con el esquema escrito primero (`internal/reportes/esquema.graphql`, copiado a `docs/esquema.graphql` y comparado en una prueba para que nunca difieran). Los resolvers (`internal/reportes/graphql.go`) no consultan la base: llaman a `reportes.Servicio`, y la base queda detrás de la interfaz `Fuente` (`internal/reportes/fuente`, con GORM). El manejador (`handler.go`) revisa el token y responde 401; el rol se revisa en el servicio.
+
+**Dónde se revisa el rol:** en `reportes.Servicio`, en la función `Quien.exigir()`, que cada método llama antes de leer un dato. No en el resolver ni en el manejador: así un resolver nuevo no puede olvidarse de la regla, porque para obtener datos tiene que pasar por el servicio. Un miembro recibe 403 y `data: null`.
+
+**Qué descartamos:** más endpoints REST (`/reportes/estados`, `/reportes/autores`, `/reportes/autores?con=ultimos`…). Un reporte pide formas distintas según la pantalla (con o sin el último comentario de cada persona) y GraphQL deja que el cliente pida solo los campos que usa, en un viaje.
+
+**Por qué, y lo que cuesta:** para reportes de lectura que combinan datos anidados, escoger campos ahorra endpoints. A cambio, GraphQL permite consultas que el servidor no controla tan fácilmente como una ruta REST fija, y por eso existe el límite de Q5. Todo lo que escribe (comentarios, pagos, estado) se queda en REST.
+
+### Q5 · El límite de las consultas
+**Qué elegimos:** profundidad máxima de 6 niveles, escrita en el código: `LimiteProfundidad = 6` en `internal/reportes/graphql.go`, que se pasa a `graphql.MaxDepth(...)` al armar el esquema. Una consulta más profunda se rechaza antes de ejecutarse, con 400 y el mensaje `Field "autor" has depth 7 that exceeds max depth 6` (evidencia en `docs/hito3/capturas/graphql_render.txt`, caso 6). Además, el argumento `limite` de `topAutores` y de `recientes` va de 1 a 20 (si no, 422), y el cuerpo de la petición no puede pasar de 64 KB.
+
+**Por qué 6:** el esquema es recursivo a propósito (un autor tiene comentarios recientes, y cada comentario tiene su autor), y eso permite pedir `autor { recientes { autor { recientes … } } }` sin fin, cada nivel multiplicando las consultas a la base. La pantalla de reportes usa como máximo 3 niveles, y nuestra consulta más profunda de las pruebas, 4. Elegimos 6 para tener margen sin dejar espacio a las cadenas largas.
+
+**Lo que no frena:** el límite mide la profundidad, no el ancho. Una consulta poco profunda con muchos alias sigue pasando. Lo acotan el tamaño máximo del cuerpo, el límite de 20 filas por lista y que solo un moderador con sesión puede llegar hasta aquí.
+
+### Q7 · La IA detrás de una interfaz, con proveedores intercambiables
+**Qué elegimos:** `POST /comentarios/sugerir` devuelve un tema y una redacción más clara para un borrador, y no guarda nada: la persona acepta o ignora, y publica con el `POST /comentarios` de siempre. El asistente (`internal/asistente`) habla con una interfaz, `Modelo`, y los proveedores son adaptadores (`internal/proveedores`: Gemini y Groq), elegidos con la variable `PROVEEDOR_IA`. Las claves viven solo en variables de entorno.
+
+**Qué protege al servicio de la IA:** si el proveedor tarda más de `TIEMPO_IA_SEGUNDOS` (4 por defecto) o falla, la API responde 503 con un mensaje que invita a escribir a mano. Cada persona tiene un límite por hora, `LIMITE_IA_POR_HORA` (de 1 a 20, 10 por defecto), y al pasarlo recibe 429. Si el modelo devuelve algo que no se entiende, la respuesta es 422. Cada llamada deja un registro en JSON con quién, cuánto tardó y cómo terminó, nunca la clave.
+
+**Qué descartamos:** atar el código a un solo proveedor, y dejar que la IA publique o modere por sí sola. Lo primero nos dejaría sin función si el proveedor cambia sus condiciones o su cuota gratuita; lo segundo pondría una decisión de moderación en manos de un modelo que a veces se equivoca.
+
+**Por qué:** la IA es un asistente de redacción, no una autoridad. Lo que cuesta: la sugerencia no es instantánea, depende de un tercero, y el nombre de la carpeta `internal/proveedores` puede confundirse con «proveedores» del negocio: aquí son los proveedores de IA.
+
+### Q8 · Qué herramientas le damos a un agente por MCP
+**Qué elegimos:** un servidor MCP (SDK oficial `modelcontextprotocol/go-sdk`, transporte Streamable HTTP sin sesiones guardadas) en `/mcp`, con cuatro herramientas: `mis_comentarios`, `ver_comentario`, `escribir_comentario` y `cambiar_estado`. Cada herramienta llama a los mismos métodos del servicio que la API (`ListarPara`, `VerPara`, `CrearPor`, `CambiarEstadoPor`, con una `Quien` que sale del token), así que los permisos son idénticos: un miembro que intenta cambiar un estado recibe un resultado con `isError: true` y el mensaje `403:`. El token se acepta en `Authorization: Bearer` o, para asistentes que no dejan poner cabeceras, en `/mcp?token=`.
+
+**Qué dejamos fuera, a propósito:** borrar comentarios, pagar, y listar a todas las personas con su correo. Borrar no se puede deshacer, y un agente que se equivoca (o al que alguien engaña con un texto dentro de un comentario) no debe poder hacerlo. Pagar mueve dinero y necesita que una persona ponga su tarjeta. El listado de usuarios expone correos que un agente no necesita para ayudar a moderar.
+
+**Por qué:** un agente es otro cliente de la API, solo que más fácil de engañar, así que le damos lo mínimo y lo hacemos pasar por las mismas reglas. Lo que cuesta: con `?token=`, el token queda en la dirección, y los registros de acceso pueden guardarla (la misma salvedad que tenemos con `/ws`); por eso conviene un token de vida corta y no reutilizarlo en otros sitios.
