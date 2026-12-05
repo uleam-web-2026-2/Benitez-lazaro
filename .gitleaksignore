@@ -1,0 +1,5 @@
+# Falsos positivos revisados a mano: son tokens de EJEMPLO inventados en el contrato
+# OpenAPI (docs/openapi.yaml y su versión generada docs/api.html). No son claves reales.
+ea473ba06f0bb71d2eb4656cd44e8659448d1a26:docs/openapi.yaml:generic-api-key:83
+ea473ba06f0bb71d2eb4656cd44e8659448d1a26:docs/openapi.yaml:generic-api-key:117
+ea473ba06f0bb71d2eb4656cd44e8659448d1a26:docs/api.html:generic-api-key:517

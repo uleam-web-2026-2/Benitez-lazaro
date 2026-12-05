@@ -80,7 +80,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Token' }
-              example: { token: eyJhbGciOiJIUzI1NiJ9.eyJyb2wiOiJtb2RlcmFkb3IifQ.firma }
+              example: { token: ejemplo-de-token-firmado }
         '400': { $ref: '#/components/responses/JsonInvalido' }
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '422': { $ref: '#/components/responses/Invalido' }
@@ -114,7 +114,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Token' }
-              example: { token: eyJhbGciOiJIUzI1NiJ9.eyJyb2wiOiJtaWVtYnJvIn0.firma }
+              example: { token: ejemplo-de-token-firmado }
         '400': { $ref: '#/components/responses/JsonInvalido' }
         '409': { $ref: '#/components/responses/YaExiste' }
         '422': { $ref: '#/components/responses/Invalido' }
