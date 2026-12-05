@@ -1,4 +1,4 @@
-# La API y su base de datos, juntas. Se arrancan con:
+# La API, el microservicio de pagos y su base de datos, juntos. Se arrancan con:
 #   docker compose up -d --build
 # Los secretos NO estan aqui: Compose los toma del archivo .env de esta carpeta
 # (el mismo que usa "go run ."). Si falta alguno, Compose se detiene y avisa.
@@ -24,7 +24,8 @@ services:
     # los otros servicios, por la red interna de Compose.
 
   # Semana 12 (reto): corre una vez, con el usuario DUENO de las tablas. Crea las
-  # tablas, la semilla y el usuario de la API con sus permisos, y termina.
+  # tablas, la cola, la semilla, el usuario de la API, el rol pagos_cola y la base
+  # pagos, con sus permisos, y termina.
   migrar:
     build: .
     command: ["-migrar"]
@@ -39,6 +40,7 @@ services:
       DB_NAME: ${DB_NAME:-APP-COMUNITARIA}
       APP_DB_USER: ${APP_DB_USER:?falta APP_DB_USER en el archivo .env}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?falta APP_DB_PASSWORD en el archivo .env}
+      CLAVE_COLA: ${CLAVE_COLA:?falta CLAVE_COLA en el archivo .env}
       JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en el archivo .env}
 
   # La API NO recibe DB_USER ni DB_PASSWORD: solo el usuario de pocos permisos.
@@ -58,6 +60,20 @@ services:
       JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en el archivo .env}
     ports:
       - "${PORT:-8080}:${PORT:-8080}"
+
+  # Hito 3: el microservicio de pagos. Su base es "pagos"; a la cola entra con
+  # pagos_cola. Para la demostracion: docker compose stop pagos / start pagos.
+  pagos:
+    build: ./pagos
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://${DB_USER:-postgres}:${DB_PASSWORD}@db:5432/pagos
+      COLA_URL: postgres://pagos_cola:${CLAVE_COLA:?falta CLAVE_COLA en el archivo .env}@db:5432/${DB_NAME:-APP-COMUNITARIA}
+      PORT: "8091"
+    ports:
+      - "8091:8091"
 
 volumes:
   datos_pg:

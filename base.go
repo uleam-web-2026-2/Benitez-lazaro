@@ -59,6 +59,9 @@ func abrir(migrar, reset bool) *gorm.DB {
 	if err := darPermisos(db, os.Getenv("APP_DB_USER"), os.Getenv("APP_DB_PASSWORD")); err != nil {
 		log.Fatal("Fallo al dar permisos: ", err)
 	}
+	if err := prepararPagos(db, os.Getenv("CLAVE_COLA")); err != nil {
+		log.Fatal("Fallo al preparar pagos: ", err)
+	}
 	if err := darPermisosPagos(db, os.Getenv("APP_DB_USER")); err != nil {
 		log.Fatal("Fallo al dar permisos de pagos: ", err)
 	}

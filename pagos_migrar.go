@@ -58,3 +58,30 @@ func darPermisosPagos(db *gorm.DB, usuario string) error {
 	}
 	return nil
 }
+
+// prepararPagos crea, si faltan, el rol pagos_cola (con el que pagos entra a la cola)
+// y la base propia de pagos. Sin CLAVE_COLA no hace nada.
+func prepararPagos(db *gorm.DB, clave string) error {
+	if clave == "" {
+		slog.Info("sin CLAVE_COLA: no se crea el rol pagos_cola")
+		return nil
+	}
+	var existe int64
+	db.Raw("SELECT count(*) FROM pg_roles WHERE rolname = 'pagos_cola'").Scan(&existe)
+	if existe == 0 {
+		if err := db.Exec("CREATE ROLE pagos_cola LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE").Error; err != nil {
+			return err
+		}
+	}
+	if err := db.Exec("ALTER ROLE pagos_cola PASSWORD " + lit(clave)).Error; err != nil {
+		return err
+	}
+	var hay int64
+	db.Raw("SELECT count(*) FROM pg_database WHERE datname = 'pagos'").Scan(&hay)
+	if hay == 0 {
+		if err := db.Exec("CREATE DATABASE pagos").Error; err != nil {
+			slog.Warn("no se pudo crear la base pagos: créala a mano", "error", err.Error())
+		}
+	}
+	return nil
+}
