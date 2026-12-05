@@ -49,7 +49,7 @@ func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte, ws http.Han
 		MaxAge:         300,
 	}))
 	r.Use(ipDelCliente(os.Getenv("CABECERA_IP"))) // anota la IP del cliente
-	r.Use(middleware.Logger)
+	r.Use(registroSinConsulta) // sin la consulta: /ws lleva el token ahí
 
 	// Pública y sin sesión: la usan Render y la revisión del docente.
 	r.Get("/salud", func(w http.ResponseWriter, r *http.Request) {
