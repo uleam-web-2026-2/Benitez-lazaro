@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
@@ -26,6 +27,8 @@ import (
 )
 
 func main() {
+	// Registros en JSON (una línea por evento): así Render los guarda y se pueden buscar.
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	reset := flag.Bool("reset", false, "Borra y recrea las tablas")
 	migrar := flag.Bool("migrar", false, "Crea tablas, semilla y permisos con el usuario dueño, y termina")
 	flag.Parse()

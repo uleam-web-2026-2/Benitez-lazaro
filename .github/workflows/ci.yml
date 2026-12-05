@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main, hito3]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (vet y pruebas con PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ayuda
+          POSTGRES_PASSWORD: ayuda
+          POSTGRES_DB: ayuda
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ayuda"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: ayuda
+      DB_PASSWORD: ayuda
+      DB_NAME: ayuda
+      DB_SSLMODE: disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./... -count=1
+
+  pagos:
+    name: Pagos (vet y pruebas con PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pagos
+          POSTGRES_PASSWORD: pagos
+          POSTGRES_DB: pagos
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pagos"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PRUEBA_PAGOS_URL: postgres://pagos:pagos@localhost:5432/pagos?sslmode=disable
+    defaults:
+      run:
+        working-directory: pagos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: pagos/go.mod
+      - run: go vet ./...
+      - run: go test ./... -count=1
+
+  vulnerabilidades:
+    name: Dependencias con vulnerabilidades conocidas (govulncheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: API
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: Pagos
+        working-directory: pagos
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  secretos:
+    name: Claves o contraseñas subidas por error (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go run github.com/gitleaks/gitleaks/v8@latest detect --source . --redact --no-banner --verbose
+
+  contrato:
+    name: Contrato OpenAPI (redocly)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes @redocly/cli@latest lint docs/openapi.yaml
