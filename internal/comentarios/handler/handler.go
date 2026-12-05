@@ -34,7 +34,7 @@ func responderError(w http.ResponseWriter, err error) {
 		codigo = http.StatusNotFound
 	case errors.Is(err, servicio.ErrParametros), errors.Is(err, servicio.ErrEstadoFiltro):
 		codigo = http.StatusBadRequest
-	case errors.Is(err, servicio.ErrSuscripcion):
+	case errors.Is(err, servicio.ErrSuscripcion), errors.Is(err, servicio.ErrSinPermiso), errors.Is(err, servicio.ErrNoVisible):
 		codigo = http.StatusForbidden
 	case errors.Is(err, servicio.ErrTextoVacio), errors.Is(err, servicio.ErrTextoLargo),
 		errors.Is(err, servicio.ErrUsuarioInvalido), errors.Is(err, servicio.ErrCategoria),
@@ -109,7 +109,7 @@ func (m *Manejador) CambiarEstado(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "JSON inválido", http.StatusBadRequest)
 		return
 	}
-	c, err := m.Servicio.CambiarEstado(auth.ClaimsDe(r).UsuarioID, leerID(r), in.Estado)
+	c, err := m.Servicio.CambiarEstadoPor(quien(r), leerID(r), in.Estado)
 	if err != nil {
 		responderError(w, err)
 		return

@@ -15,6 +15,7 @@ import (
 	"COMUNITARIO/internal/comentarios/handler"
 	"COMUNITARIO/internal/comentarios/repositorio"
 	"COMUNITARIO/internal/comentarios/servicio"
+	"COMUNITARIO/internal/herramientas"
 	"COMUNITARIO/internal/modelos"
 	"COMUNITARIO/internal/transporte"
 
@@ -65,5 +66,11 @@ func main() {
 		puerto = "8080"
 	}
 	fmt.Println("Servidor comunitario corriendo en http://localhost:" + puerto)
-	log.Fatal(http.ListenAndServe(":"+puerto, api.Router(h, a, []byte(secreto), avisos.Conectar)))
+	// Hito 3 · MCP: otra puerta al mismo servicio, con el mismo token y en el mismo programa
+	// (así lo que hace la IA dispara el mismo aviso por WebSocket). Va fuera del router de
+	// la API: el guardia de /mcp es el del SDK y no cuenta contra el límite de la API.
+	raiz := http.NewServeMux()
+	raiz.Handle("/mcp", herramientas.Manejador(herramientas.Nuevo(svc), []byte(secreto)))
+	raiz.Handle("/", api.Router(h, a, []byte(secreto), avisos.Conectar))
+	log.Fatal(http.ListenAndServe(":"+puerto, raiz))
 }
