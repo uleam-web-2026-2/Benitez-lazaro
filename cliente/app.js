@@ -105,9 +105,9 @@ function menu() {
 function badge(estado) { return `<span class="estado ${esc(estado)}">${esc(ESTADOS[estado] || estado)}</span>`; }
 function fecha(f) { return new Date(f).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" }); }
 
-function tarjeta(c, acciones) {
+function tarjeta(c, acciones, autor) {
   const cat = CATEGORIAS[c.categoria_id] ? `<small>${esc(CATEGORIAS[c.categoria_id])} · </small>` : "";
-  return `<article class="tarjeta">${badge(c.estado)}<p>${esc(c.texto)}</p><small>${cat}${esc(fecha(c.creado))} · comentario ${c.id}</small>${acciones || ""}</article>`;
+  return `<article class="tarjeta">${badge(c.estado)}<p>${esc(c.texto)}</p><small>${cat}${esc(fecha(c.creado))} · comentario ${c.id}${autor ? ` · de ${esc(autor)}` : ""}</small>${acciones || ""}</article>`;
 }
 
 // ---- pantallas
@@ -162,14 +162,23 @@ function registro() {
     });
 }
 
-async function listar(titulo, filtro, vacio) {
+async function listar(titulo, filtro, vacio, conAutor) {
   vista.innerHTML = `<section><h1>${titulo}</h1><div id="zona"><p class="mensaje cargando">${TEXTOS.cargando}</p></div></section>`;
   const zona = document.getElementById("zona");
   try {
     const todos = (await api("/comentarios")) || [];
     const lista = todos.filter(filtro);
-    zona.innerHTML = lista.length ? lista.map((c) => tarjeta(c, accionesDe(c))).join("") : `<p class="mensaje vacio">${vacio}</p>`;
+    const nombres = conAutor ? await nombresDeUsuarios() : {};
+    zona.innerHTML = lista.length ? lista.map((c) => tarjeta(c, accionesDe(c), nombres[c.usuario_id])).join("") : `<p class="mensaje vacio">${vacio}</p>`;
   } catch (e) { mostrarError(zona, new Error(e.message.startsWith("Tu sesión") ? e.message : TEXTOS.error)); }
+}
+// Quién escribió cada comentario (GET /usuarios). Si falla, la pantalla sigue sin los nombres.
+async function nombresDeUsuarios() {
+  const nombres = {};
+  try {
+    for (const u of (await api("/usuarios")) || []) nombres[u.id ?? u.usuario_id] = u.nombre || u.login || "";
+  } catch { /* sin nombres */ }
+  return nombres;
 }
 function accionesDe(c) {
   const s = sesion();
@@ -190,7 +199,7 @@ function mis() {
 function moderacion() {
   const s = sesion(); if (!s) return pedirEntrada();
   if (s.rol !== "moderador") { vista.innerHTML = `<p class="mensaje error">Esta pantalla es solo para moderadores.</p>`; return; }
-  return listar("Moderación", () => true, TEXTOS.vacioModeracion);
+  return listar("Moderación", () => true, TEXTOS.vacioModeracion, true);
 }
 function nuevo() {
   const s = sesion(); if (!s) return pedirEntrada();
@@ -253,13 +262,16 @@ async function pago(id) {
   try { p = await api(`/comentarios/${id}/pago`); } catch { p = null; } // sin pago todavía
   if (p && p.estado === "pendiente") return esperarPago(id, zona);
   if (p && p.estado === "aprobado") return pagoListo(p, zona);
-  formPago(id, zona, p && p.estado === "rechazado" ? p : null);
+  let c = null;
+  try { c = await api(`/comentarios/${id}`); } catch { c = null; } // si falla, el pago sigue igual
+  formPago(id, zona, p && p.estado === "rechazado" ? p : null, c);
 }
 
-function formPago(id, zona, rechazado) {
+function formPago(id, zona, rechazado, comentario) {
   const origen = localStorage.getItem("origen");
   zona.innerHTML = `
     ${rechazado ? `<p class="mensaje error">Tu pago anterior fue rechazado: ${esc(rechazado.motivo || "la tarjeta fue rechazada")}. Puedes intentarlo con otra tarjeta.</p>` : ""}
+    ${comentario ? `<blockquote>${esc(comentario.texto)}</blockquote>` : ""}
     <p>Destacar el comentario ${id} cuesta ${dinero(PRECIO)}. Aquí no se cobra dinero real: no escribas una tarjeta tuya.</p>
     <ul class="ejemplo">
       <li><code>4242 4242 4242 4242</code>: el pago queda aprobado.</li>
