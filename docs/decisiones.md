@@ -202,3 +202,10 @@ El rol de cada conexión sale del token: `Avisos.Conectar` verifica el token con
 **Qué dejamos fuera, a propósito:** borrar comentarios, pagar, y listar a todas las personas con su correo. Borrar no se puede deshacer, y un agente que se equivoca (o al que alguien engaña con un texto dentro de un comentario) no debe poder hacerlo. Pagar mueve dinero y necesita que una persona ponga su tarjeta. El listado de usuarios expone correos que un agente no necesita para ayudar a moderar.
 
 **Por qué:** un agente es otro cliente de la API, solo que más fácil de engañar, así que le damos lo mínimo y lo hacemos pasar por las mismas reglas. Lo que cuesta: con `?token=`, el token queda en la dirección, pero nuestro registro ya no escribe la consulta de la dirección (el mismo arreglo del `/ws`, hecho en el Hito 3), así que no queda en nuestros registros. Lo que no controlamos es lo que guarde un servidor intermedio o el programa cliente, por eso conviene un token de vida corta y no reutilizarlo en otros sitios.
+
+
+## Declaración de IA · Hito 3
+
+Usamos Claude (Anthropic) para ayudarnos con la cola de mensajes en PostgreSQL y el servicio de pagos, las pruebas de esa cola, el WebSocket de avisos, el esquema GraphQL, los adaptadores de IA (Gemini y Groq), el servidor MCP, la corrección para que el token no se escriba en los registros, el flujo de integración continua (CI) y la documentación del hito. Nosotros revisamos el código, corrimos las pruebas y el CI, probamos cada pieza ya desplegada en Render, guardamos las evidencias en `docs/hito3/` y podemos explicar cada decisión.
+
+Además, la propia aplicación usa un servicio de IA externo (Gemini, con Groq como alternativa) para sugerir el tema de un comentario y proponer una versión más clara. A ese servicio solo se envía el texto que la persona escribe en el formulario, hay un límite de uso por hora y, si el proveedor falla, la app responde con un aviso y no se cae.
