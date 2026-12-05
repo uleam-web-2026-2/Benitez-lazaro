@@ -10,7 +10,7 @@ import (
 type Groq struct {
 	URL    string // https://api.groq.com
 	Clave  string // GROQ_API_KEY
-	Modelo string // por ejemplo, llama-3.3-70b-versatile
+	Modelo string // por ejemplo, openai/gpt-oss-20b
 }
 
 func (g Groq) Completar(ctx context.Context, instrucciones, texto string) (string, error) {
