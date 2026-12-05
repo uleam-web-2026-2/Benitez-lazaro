@@ -262,7 +262,7 @@ function formPago(id, zona, rechazado) {
     ${rechazado ? `<p class="mensaje error">Tu pago anterior fue rechazado: ${esc(rechazado.motivo || "la tarjeta fue rechazada")}. Puedes intentarlo con otra tarjeta.</p>` : ""}
     <p>Destacar el comentario ${id} cuesta ${dinero(PRECIO)}. Aquí no se cobra dinero real: no escribas una tarjeta tuya.</p>
     <ul class="ejemplo">
-      <li><code>4242 4242 4242 4242</code>: el pago se aprueba.</li>
+      <li><code>4242 4242 4242 4242</code>: el pago queda aprobado.</li>
       <li><code>4000 0000 0000 0002</code>: el pago se rechaza.</li>
     </ul>
     <form id="fp">
