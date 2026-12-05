@@ -25,3 +25,5 @@ La publicación sí trajo visitas desde Facebook, pero hasta ahora **ninguna ter
 
 ## Qué haremos
 Volver a medir con la misma consulta y el mismo panel de Umami antes de la demo, y actualizar esta tabla con la fecha y hora del nuevo corte. Si alguien se registra desde Facebook y marca «¿Podemos escribirte para una pregunta corta sobre tu experiencia?», se le puede escribir de verdad; lo que responda se anota tal cual en `docs/hito3/pruebas/resultados.md`.
+## Nota sobre la limpieza de datos
+Al borrar nuestras cuentas de prueba (4, 5 y 6) quedaron sus filas en `eventos`. Dos de ellas tenían origen `facebook` y fechas del 3 de diciembre, anteriores a la publicación. El 5 de diciembre, a las 16:15, las borramos (`delete from eventos where usuario_id not in (select id from usuarios)`) para no contar datos de prueba como llegadas reales. Por eso nuestra tabla muestra 0 llegadas desde Facebook.
