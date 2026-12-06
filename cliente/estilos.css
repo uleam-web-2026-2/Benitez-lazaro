@@ -322,3 +322,18 @@ a:focus-visible { outline: 3px solid rgba(20, 184, 166, .45); outline-offset: 2p
     padding-bottom: 210px;
   }
 }
+
+/* Ilustraciones decorativas: pantallas de entrada y listas sin datos (solo CSS) */
+.tarjeta:has(> h1 + form):not(:has(textarea)) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 130%22%3E%3Crect x=%224%22 y=%224%22 width=%22312%22 height=%22122%22 rx=%2218%22 fill=%22%23e1f5ee%22/%3E%3Ccircle cx=%22278%22 cy=%2230%22 r=%2216%22 fill=%22%23faeeda%22/%3E%3Ccircle cx=%2236%22 cy=%22104%22 r=%2210%22 fill=%22%239fe1cb%22/%3E%3Crect x=%2240%22 y=%2222%22 width=%2274%22 height=%2232%22 rx=%2210%22 fill=%22%23fff%22 stroke=%22%230f6e56%22 stroke-width=%221.5%22/%3E%3Cpath d=%22M60 54 54 66 76 54Z%22 fill=%22%23fff%22 stroke=%22%230f6e56%22 stroke-width=%221.5%22/%3E%3Crect x=%2252%22 y=%2232%22 width=%2246%22 height=%225%22 rx=%222.5%22 fill=%22%235dcaa5%22/%3E%3Crect x=%2252%22 y=%2242%22 width=%2230%22 height=%225%22 rx=%222.5%22 fill=%22%239fe1cb%22/%3E%3Cpath d=%22M160 22 196 34V66Q196 90 160 104 124 90 124 66V34Z%22 fill=%22%230f766e%22/%3E%3Cpath d=%22M144 63 156 75 178 50%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2278%22 cy=%2284%22 r=%2212%22 fill=%22%23f0997b%22/%3E%3Cpath d=%22M58 126Q58 98 78 98 98 98 98 126Z%22 fill=%22%237f77dd%22/%3E%3Ccircle cx=%22244%22 cy=%2284%22 r=%2212%22 fill=%22%23fac775%22/%3E%3Cpath d=%22M224 126Q224 98 244 98 264 98 264 126Z%22 fill=%22%23378add%22/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center top 18px;
+  background-size: 300px auto;
+  padding-top: 160px;
+}
+section:not(.tarjeta) #zona > .mensaje.vacio::before {
+  width: 220px;
+  height: 128px;
+  margin: 2px auto 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 140%22%3E%3Cellipse cx=%22120%22 cy=%22124%22 rx=%2286%22 ry=%229%22 fill=%22%23e1f5ee%22/%3E%3Ccircle cx=%22196%22 cy=%2236%22 r=%2218%22 fill=%22%23faeeda%22/%3E%3Ccircle cx=%2240%22 cy=%2260%22 r=%228%22 fill=%22%239fe1cb%22/%3E%3Cpath d=%22M62 78 78 44A8 8 0 0 1 85 40H155A8 8 0 0 1 162 44L178 78Z%22 fill=%22%23fff%22 stroke=%22%230f6e56%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M62 78V108A8 8 0 0 0 70 116H170A8 8 0 0 0 178 108V78H146A26 26 0 0 1 94 78Z%22 fill=%22%239fe1cb%22 stroke=%22%230f6e56%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M96 58H144M102 68H138%22 stroke=%22%235dcaa5%22 stroke-width=%223.5%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M120 12V24M114 18H126%22 stroke=%22%23ba7517%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M204 84V94M199 89H209%22 stroke=%22%230f766e%22 stroke-width=%222.4%22 stroke-linecap=%22round%22/%3E%3C/svg%3E");
+}
