@@ -44,8 +44,9 @@ type Repositorio interface {
 type Servicio struct {
 	Repo   Repositorio
 	Ahora  func() time.Time
-	avisos Avisador         // si es nil, el servicio no avisa
-	pagos  RepositorioPagos // si es nil, no hay pagos
+	avisos Avisador          // si es nil, el servicio no avisa
+	pagos  RepositorioPagos  // si es nil, no hay pagos
+	medios RepositorioMedios // si es nil, solo hay tarjeta y nada vence ni se anula
 }
 
 func Nuevo(r Repositorio) *Servicio { return &Servicio{Repo: r, Ahora: time.Now} }
@@ -110,7 +111,17 @@ func (s *Servicio) ListarUsuarios() ([]modelos.Usuario, error) {
 	return s.Repo.ListarUsuarios()
 }
 
-func (s *Servicio) Borrar(id uint) error { return s.Repo.BorrarComentario(id) }
+// Borrar es cancelar el comentario. Si tenía un pago por confirmar, por cualquier
+// medio, ese pago se anula: después ya no se puede confirmar.
+func (s *Servicio) Borrar(id uint) error {
+	if err := s.Repo.BorrarComentario(id); err != nil {
+		return err
+	}
+	if s.medios == nil {
+		return nil
+	}
+	return s.medios.AnularPendientes(id)
+}
 
 // CambiarEstado aplica la máquina de estados. Quién puede llamarla (moderador)
 // lo decide el middleware de roles, no este archivo.

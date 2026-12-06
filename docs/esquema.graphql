@@ -10,6 +10,8 @@ type Query {
   resumenPorEstado: [ConteoEstado!]!
   # Las personas con más comentarios. limite va de 1 a 20 (por defecto 5).
   topAutores(limite: Int = 5): [AutorReporte!]!
+  # Cuántos pagos hay con cada medio (tarjeta, efectivo, deuna) y cuántos se aprobaron.
+  pagosPorMedio: [ConteoMedio!]!
 }
 
 type ConteoEstado {
@@ -31,4 +33,10 @@ type ComentarioReporte {
   texto: String!
   estado: String!
   autor: AutorReporte!
+}
+
+type ConteoMedio {
+  medio: String!
+  total: Int!
+  aprobados: Int!
 }
