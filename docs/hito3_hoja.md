@@ -111,6 +111,12 @@ Consulta 2, las personas con más comentarios (rol moderador):
 { topAutores(limite: 5) { nombre comentarios destacados recientes(limite: 1) { texto estado } } }
 ```
 
+Consulta 3, los pagos por medio de pago: tarjeta, efectivo o deuna (rol moderador):
+
+```
+{ pagosPorMedio { medio total aprobados } }
+```
+
 Límite: profundidad máxima de 6 niveles, `LimiteProfundidad = 6` en `internal/reportes/graphql.go`. Nuestro esquema permite pasarlo, y esta consulta lo supera y se rechaza con 400:
 
 ```
@@ -161,12 +167,27 @@ Capturas: `docs/hito3/red_social/umami_referentes.png`, `docs/hito3/red_social/p
 
 ## 9 · El cambio anunciado
 
-Pull request: [COMPLETAR el lunes 7 con el enlace]
+Pull request: https://github.com/uleam-web-2026-2/Benitez-lazaro/pull/3 (rama `cambio-del-cliente`, abierta, sin fusionar).
+
+El pedido: pagar con DeUna y en efectivo. Primero se hicieron los criterios 8 y 9. La predicción (`docs/hito3/prediccion.md`, commit `678a7b9`) es el primer commit de la rama y se subió sola, antes de cualquier código. El final de esa parte está marcado con `docs/hito3/listos-8-9.md` (commit `002aebb`). Después se hizo DeUna (criterios 1 a 7).
+
+Cómo leímos el pedido en nuestro producto: «registro» es el comentario, «pagado» es el estado destacado, el rol del negocio es el moderador y «cancelar» es borrar el comentario (el producto no tiene un estado cancelado).
 
 | Archivo | Predicho | Tocado de verdad |
 |---------|----------|------------------|
-| [se completa el lunes 7] | | |
+| internal/modelos/pago.go | sí | sí |
+| internal/comentarios/servicio/pago.go | sí | sí |
+| internal/comentarios/servicio/efectivo.go (nuevo) | sí | sí |
+| internal/comentarios/servicio/servicio.go | sí | sí |
+| internal/comentarios/repositorio/pagos.go | sí | sí |
+| internal/comentarios/handler/efectivo.go (nuevo) | sí | sí |
+| internal/api/router.go | sí | sí |
+| internal/comentarios/servicio/efectivo_test.go (nuevo) | sí | sí |
+
+Los 8 archivos predichos se tocaron y los 8 tocados estaban predichos (sin contar `docs/`, `go.sum` ni la predicción). Hasta el commit de `listos-8-9.md`: 502 líneas agregadas y 16 borradas. Toda la PR al corte del commit `7752d98`: 19 archivos, 1036 líneas agregadas y 18 borradas. No se tocó nada de `pagos/` y ninguna prueba que ya existía se modificó ni se borró.
+
+Pruebas del cambio: `TestCriterio8…` y `TestCriterio9…` (efectivo y cancelar), `TestCriterio2…`, `TestCriterio4…` y `TestCriterio5…` (DeUna) y `TestCriterio7…` (reporte por medio). Pasan en la integración continua de la PR. Los criterios «en vivo» se probaron en la copia local con `docker compose`: `docs/hito3/capturas/deuna_local.txt`.
 
 ## 10 · Recuadro de cumplimiento
 
-☑ Todo publicado con HTTPS · ☑ Contrato sin «(plan)» · ☑ Cliente completo de los dos roles · ☐ Cinco pruebas con sus cambios (no se hicieron: ver `docs/hito3/pruebas/resultados.md`) · ☑ Embudo medido con analítica de un tercero · ☑ Pagos aparte, con su cola · ☑ Pendiente con pagos caído y cobro una sola vez · ☑ WebSocket con sesión · ☑ Reportes por GraphQL con límite · ☑ 401, 403, CORS y 429 · ☑ IA desde el servidor, con dos proveedores · ☑ Servidor MCP con los permisos del usuario · ☐ Pull request del cambio con su predicción (se hace el domingo 6 y el lunes 7) · ☑ Integración continua en verde
+☑ Todo publicado con HTTPS · ☑ Contrato sin «(plan)» · ☑ Cliente completo de los dos roles · ☐ Cinco pruebas con sus cambios (no se hicieron: ver `docs/hito3/pruebas/resultados.md`) · ☑ Embudo medido con analítica de un tercero · ☑ Pagos aparte, con su cola · ☑ Pendiente con pagos caído y cobro una sola vez · ☑ WebSocket con sesión · ☑ Reportes por GraphQL con límite · ☑ 401, 403, CORS y 429 · ☑ IA desde el servidor, con dos proveedores · ☑ Servidor MCP con los permisos del usuario · ☑ Pull request del cambio con su predicción (PR #3, abierta, sin fusionar) · ☑ Integración continua en verde
