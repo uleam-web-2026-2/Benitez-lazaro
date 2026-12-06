@@ -285,6 +285,67 @@ paths:
         '403': { $ref: '#/components/responses/SinPermiso' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
         '422': { $ref: '#/components/responses/Invalido' }
+  /comentarios/{id}/pago-efectivo:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Pagos]
+      operationId: pagarEnEfectivo
+      summary: Pagar en efectivo, en el local, para destacar un comentario aprobado (solo su autor)
+      description: |
+        No hay cola ni comprobante. La API deja el pago `pendiente` con la hora en que
+        vence, 2 horas después. El moderador lo confirma en el local con
+        `POST /comentarios/{id}/pago-efectivo/confirmar`. Si nadie lo confirma en 2 horas,
+        pasa a `vencido` y el comentario queda libre para pagarse otra vez, con tarjeta o en
+        efectivo. Un comentario ya destacado, por cualquier medio, no se puede volver a pagar (409).
+        Si se cancela (se borra) el comentario mientras el pago está por confirmar, el pago pasa
+        a `anulado`.
+      responses:
+        '202':
+          description: Pago en efectivo registrado; falta que el moderador lo confirme
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagoEfectivo' }
+              example:
+                comentario_id: 12
+                estado: pendiente
+                medio: efectivo
+                monto: 500
+                vence: '2026-12-06T13:30:00-05:00'
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '503': { $ref: '#/components/responses/NoDisponible' }
+  /comentarios/{id}/pago-efectivo/confirmar:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Pagos]
+      operationId: confirmarPagoEfectivo
+      summary: Confirmar un pago en efectivo (solo moderador)
+      description: |
+        El moderador confirma el pago en efectivo sin número de comprobante. El comentario
+        queda destacado, igual que con tarjeta, y su autor recibe el aviso por WebSocket.
+        Quien no es moderador recibe 403. Si el pago ya venció, se anuló (porque se canceló el
+        comentario) o ya se resolvió, responde 409 y el comentario no cambia.
+      responses:
+        '200':
+          description: Pago confirmado; el comentario quedó destacado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagoEfectivo' }
+              example:
+                comentario_id: 12
+                estado: aprobado
+                medio: efectivo
+                monto: 500
+                vence: '2026-12-06T13:30:00-05:00'
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '503': { $ref: '#/components/responses/NoDisponible' }
   /comentarios/{id}/pago:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -634,6 +695,20 @@ components:
       properties:
         categoria_id: { type: integer, description: El tema sugerido }
         texto: { type: string, description: Una redacción más clara; vacía si el borrador ya está bien }
+    PagoEfectivo:
+      type: object
+      required: [comentario_id, estado, medio, monto]
+      properties:
+        comentario_id: { type: integer, example: 12 }
+        estado:
+          type: string
+          enum: [pendiente, aprobado, vencido, anulado]
+        medio: { type: string, enum: [efectivo] }
+        monto: { type: integer, description: Centavos, example: 500 }
+        vence:
+          type: string
+          format: date-time
+          description: Hora límite para confirmarlo (2 horas después de pedirlo)
     PagoEntrada:
       type: object
       required: [tarjeta]
@@ -652,7 +727,7 @@ components:
         comentario_id: { type: integer }
         estado:
           type: string
-          enum: [pendiente, aprobado, rechazado]
+          enum: [pendiente, aprobado, rechazado, vencido, anulado]
         monto: { type: integer, description: 'Centavos, antes del cupón' }
         cupon: { type: string }
         monto_cobrado: { type: integer, description: Centavos que cobró el servicio de pagos (0 mientras está pendiente) }
