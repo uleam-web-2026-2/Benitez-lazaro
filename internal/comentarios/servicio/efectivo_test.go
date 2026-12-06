@@ -22,6 +22,13 @@ type medioFalso struct{ *pagosFalso }
 
 func (m medioFalso) CrearSolicitud(s *modelos.SolicitudPago) error { m.sol = s; return nil }
 
+func (m medioFalso) GuardarComprobante(_, comprobante string) error {
+	if m.sol != nil && m.sol.Estado == modelos.PagoPendiente {
+		m.sol.Comprobante = comprobante
+	}
+	return nil
+}
+
 func (m medioFalso) VencerPendientes(_ uint, ahora time.Time) error {
 	if m.sol != nil && m.sol.Estado == modelos.PagoPendiente && m.sol.Vence != nil && !ahora.Before(*m.sol.Vence) {
 		m.sol.Estado = modelos.PagoVencido

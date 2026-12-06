@@ -74,6 +74,13 @@ func (p *Pagos) CrearSolicitud(s *modelos.SolicitudPago) error {
 	return p.DB.Create(s).Error
 }
 
+// GuardarComprobante anota el número de comprobante en el pago pendiente con esa clave.
+func (p *Pagos) GuardarComprobante(clave, comprobante string) error {
+	return p.DB.Model(&modelos.SolicitudPago{}).
+		Where("clave = ? AND estado = ?", clave, modelos.PagoPendiente).
+		Update("comprobante", comprobante).Error
+}
+
 // VencerPendientes pasa a «vencido» los pagos pendientes del comentario cuya hora ya
 // llegó. Los que no tienen hora de vencimiento (tarjeta) no se tocan.
 func (p *Pagos) VencerPendientes(comentarioID uint, ahora time.Time) error {

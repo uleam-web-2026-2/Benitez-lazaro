@@ -15,6 +15,7 @@ const (
 const (
 	MedioTarjeta  = "tarjeta"
 	MedioEfectivo = "efectivo"
+	MedioDeUna    = "deuna"
 )
 
 // 10. SolicitudPago: lo que la API recuerda de cada cobro que pidió. Su tabla es de
@@ -28,8 +29,9 @@ type SolicitudPago struct {
 	Estado       string     `gorm:"not null;index"`     // pendiente, aprobado, rechazado, vencido o anulado
 	MontoCobrado int        `gorm:"not null;default:0"` // centavos, lo que respondió pagos
 	Motivo       string     `gorm:"not null;default:''"`
-	Medio        string     `gorm:"not null;default:tarjeta"` // tarjeta o efectivo
+	Medio        string     `gorm:"not null;default:tarjeta"` // tarjeta, efectivo o deuna
 	Vence        *time.Time // hasta cuándo se puede confirmar; vacío si no vence
+	Comprobante  string     `gorm:"not null;default:''"` // número de comprobante de DeUna, cuando lo confirman
 	Creada       time.Time  `gorm:"not null"`
 }
 

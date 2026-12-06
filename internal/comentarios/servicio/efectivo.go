@@ -3,6 +3,7 @@ package servicio
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"COMUNITARIO/internal/modelos"
@@ -22,6 +23,8 @@ type RepositorioMedios interface {
 	CrearSolicitud(s *modelos.SolicitudPago) error
 	// VencerPendientes pasa a «vencido» los pagos pendientes del comentario cuya hora ya llegó.
 	VencerPendientes(comentarioID uint, ahora time.Time) error
+	// GuardarComprobante anota el número de comprobante en el pago pendiente con esa clave.
+	GuardarComprobante(clave, comprobante string) error
 	// AnularPendientes pasa a «anulado» los pagos pendientes del comentario, sea cual sea el medio.
 	AnularPendientes(comentarioID uint) error
 }
@@ -38,6 +41,12 @@ func (s *Servicio) liberarVencidos(comentarioID uint) error {
 // PagarEfectivo registra un pago en efectivo, por confirmar. No hay cola ni comprobante:
 // lo confirma el moderador en el local, y si pasan 2 horas sin confirmar, se vence.
 func (s *Servicio) PagarEfectivo(usuarioID, comentarioID uint) (*modelos.SolicitudPago, error) {
+	return s.pagarPorConfirmar(usuarioID, comentarioID, modelos.MedioEfectivo, VigenciaEfectivo)
+}
+
+// pagarPorConfirmar es el camino de los medios que no pasan por la cola (efectivo y
+// DeUna): se registra el pago pendiente con su hora de vencimiento y lo confirma el negocio.
+func (s *Servicio) pagarPorConfirmar(usuarioID, comentarioID uint, medio string, vigencia time.Duration) (*modelos.SolicitudPago, error) {
 	if s.pagos == nil || s.medios == nil {
 		return nil, ErrSinPagos
 	}
@@ -59,10 +68,14 @@ func (s *Servicio) PagarEfectivo(usuarioID, comentarioID uint) (*modelos.Solicit
 		return nil, ErrPagoEnCurso
 	}
 	ahora := s.Ahora()
-	vence := ahora.Add(VigenciaEfectivo)
+	vence := ahora.Add(vigencia)
+	clave := nuevaClave(comentarioID, ahora)
+	if medio == modelos.MedioDeUna {
+		clave = "DEUNA" + strings.TrimPrefix(clave, "pago") // la referencia que ve la persona
+	}
 	sol := &modelos.SolicitudPago{
-		ComentarioID: comentarioID, Clave: nuevaClave(comentarioID, ahora), Monto: PrecioDestacar,
-		Estado: modelos.PagoPendiente, Medio: modelos.MedioEfectivo, Vence: &vence, Creada: ahora,
+		ComentarioID: comentarioID, Clave: clave, Monto: PrecioDestacar,
+		Estado: modelos.PagoPendiente, Medio: medio, Vence: &vence, Creada: ahora,
 	}
 	if err := s.medios.CrearSolicitud(sol); err != nil {
 		return nil, err

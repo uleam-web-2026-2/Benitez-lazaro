@@ -75,6 +75,7 @@ func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte, ws http.Han
 		r.Get("/comentarios/{id}", h.Obtener)
 		h.RutasDePago(r)
 		r.Post("/comentarios/{id}/pago-efectivo", h.PagarEfectivo)
+		r.Post("/comentarios/{id}/pago-deuna", h.PagarDeUna)
 		h.RutasIA(r)
 		r.Get("/usuarios", h.ListarUsuarios)
 
@@ -83,6 +84,7 @@ func Router(h *handler.Manejador, a *auth.Manejador, secreto []byte, ws http.Han
 			r.Patch("/comentarios/{id}/estado", h.CambiarEstado)
 			r.Delete("/comentarios/{id}", h.Borrar)
 			r.Post("/comentarios/{id}/pago-efectivo/confirmar", h.ConfirmarEfectivo)
+			r.Post("/comentarios/{id}/pago-deuna/confirmar", h.ConfirmarDeUna)
 		})
 	})
 	return r
