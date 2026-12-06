@@ -51,8 +51,12 @@ type RepositorioPagos interface {
 	ResolverSolicitud(clave string, aprobado bool, montoCobrado int, motivo string) (*modelos.SolicitudPago, error)
 }
 
-// PagarCon activa los pagos en el servicio.
-func (s *Servicio) PagarCon(r RepositorioPagos) { s.pagos = r }
+// PagarCon activa los pagos en el servicio. Si el repositorio también sabe de medios
+// (efectivo, vencimiento, anulación), se activan; si no, el servicio sigue como antes.
+func (s *Servicio) PagarCon(r RepositorioPagos) {
+	s.pagos = r
+	s.medios, _ = r.(RepositorioMedios)
+}
 
 // Pagar registra la solicitud y deja el pedido en la cola. NO llama a pagos.
 func (s *Servicio) Pagar(usuarioID, comentarioID uint, tarjeta, cupon string) (*modelos.SolicitudPago, error) {
@@ -73,6 +77,9 @@ func (s *Servicio) Pagar(usuarioID, comentarioID uint, tarjeta, cupon string) (*
 	if c.Estado != modelos.EstadoAprobado {
 		return nil, ErrNoAprobado
 	}
+	if err := s.liberarVencidos(comentarioID); err != nil {
+		return nil, err
+	}
 	if u, err := s.pagos.UltimaSolicitud(comentarioID); err == nil && u != nil &&
 		(u.Estado == modelos.PagoPendiente || u.Estado == modelos.PagoAprobado) {
 		return nil, ErrPagoEnCurso
@@ -80,7 +87,7 @@ func (s *Servicio) Pagar(usuarioID, comentarioID uint, tarjeta, cupon string) (*
 	clave := nuevaClave(comentarioID, s.Ahora())
 	sol := &modelos.SolicitudPago{
 		ComentarioID: comentarioID, Clave: clave, Monto: PrecioDestacar,
-		Cupon: strings.TrimSpace(cupon), Estado: modelos.PagoPendiente, Creada: s.Ahora(),
+		Cupon: strings.TrimSpace(cupon), Estado: modelos.PagoPendiente, Medio: modelos.MedioTarjeta, Creada: s.Ahora(),
 	}
 	if err := s.pagos.PedirCobro(sol, PedidoCobro{ComentarioID: comentarioID, Clave: clave, Monto: PrecioDestacar, Cupon: sol.Cupon, Tarjeta: tarjeta}); err != nil {
 		return nil, err

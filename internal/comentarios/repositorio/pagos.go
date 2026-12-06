@@ -2,6 +2,7 @@ package repositorio
 
 import (
 	"encoding/json"
+	"time"
 
 	"COMUNITARIO/internal/comentarios/servicio"
 	"COMUNITARIO/internal/modelos"
@@ -13,6 +14,12 @@ import (
 type Pagos struct{ DB *gorm.DB }
 
 func NuevoPagos(db *gorm.DB) *Pagos { return &Pagos{DB: db} }
+
+// Pagos sirve a las dos interfaces del servicio: las de la cola y las de los medios.
+var (
+	_ servicio.RepositorioPagos  = (*Pagos)(nil)
+	_ servicio.RepositorioMedios = (*Pagos)(nil)
+)
 
 // PedirCobro guarda la solicitud y publica el pedido en cola.mensajes en la MISMA
 // transacción: o quedan las dos cosas o ninguna. No hay llamada HTTP a pagos.
@@ -60,4 +67,26 @@ func (p *Pagos) ResolverSolicitud(clave string, aprobado bool, montoCobrado int,
 		return nil, traducir(err)
 	}
 	return &s, nil
+}
+
+// CrearSolicitud guarda una solicitud que no pasa por la cola (efectivo).
+func (p *Pagos) CrearSolicitud(s *modelos.SolicitudPago) error {
+	return p.DB.Create(s).Error
+}
+
+// VencerPendientes pasa a «vencido» los pagos pendientes del comentario cuya hora ya
+// llegó. Los que no tienen hora de vencimiento (tarjeta) no se tocan.
+func (p *Pagos) VencerPendientes(comentarioID uint, ahora time.Time) error {
+	return p.DB.Model(&modelos.SolicitudPago{}).
+		Where("comentario_id = ? AND estado = ? AND vence IS NOT NULL AND vence <= ?",
+			comentarioID, modelos.PagoPendiente, ahora).
+		Update("estado", modelos.PagoVencido).Error
+}
+
+// AnularPendientes pasa a «anulado» los pagos pendientes del comentario, sea cual sea
+// el medio. Un mensaje de la cola que llegue después ya no encuentra nada pendiente.
+func (p *Pagos) AnularPendientes(comentarioID uint) error {
+	return p.DB.Model(&modelos.SolicitudPago{}).
+		Where("comentario_id = ? AND estado = ?", comentarioID, modelos.PagoPendiente).
+		Update("estado", modelos.PagoAnulado).Error
 }
