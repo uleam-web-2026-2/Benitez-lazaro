@@ -305,3 +305,20 @@ a:focus-visible { outline: 3px solid rgba(20, 184, 166, .45); outline-offset: 2p
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Portada: ilustración decorativa (solo CSS, no cambia textos ni pantallas) */
+.tarjeta:has(> h1 + p) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 300 220%22%3E%3Crect x=%226%22 y=%226%22 width=%22288%22 height=%22208%22 rx=%2220%22 fill=%22%23e1f5ee%22/%3E%3Ccircle cx=%22252%22 cy=%2244%22 r=%2222%22 fill=%22%23faeeda%22/%3E%3Ccircle cx=%2240%22 cy=%22176%22 r=%2214%22 fill=%22%239fe1cb%22/%3E%3Crect x=%2234%22 y=%2226%22 width=%22116%22 height=%2250%22 rx=%2212%22 fill=%22%23fff%22 stroke=%22%230f6e56%22 stroke-width=%221.6%22/%3E%3Cpath d=%22M66 76 58 94 88 76Z%22 fill=%22%23fff%22 stroke=%22%230f6e56%22 stroke-width=%221.6%22/%3E%3Crect x=%2248%22 y=%2240%22 width=%2272%22 height=%226%22 rx=%223%22 fill=%22%235dcaa5%22/%3E%3Crect x=%2248%22 y=%2255%22 width=%2250%22 height=%226%22 rx=%223%22 fill=%22%239fe1cb%22/%3E%3Crect x=%22164%22 y=%2254%22 width=%22104%22 height=%2244%22 rx=%2212%22 fill=%22%23fff%22 stroke=%22%23ba7517%22 stroke-width=%221.6%22/%3E%3Cpath d=%22M232 98 244 114 214 98Z%22 fill=%22%23fff%22 stroke=%22%23ba7517%22 stroke-width=%221.6%22/%3E%3Crect x=%22180%22 y=%2268%22 width=%2272%22 height=%226%22 rx=%223%22 fill=%22%23fac775%22/%3E%3Crect x=%22180%22 y=%2280%22 width=%2246%22 height=%226%22 rx=%223%22 fill=%22%23faeeda%22/%3E%3Ccircle cx=%2275%22 cy=%22130%22 r=%2216%22 fill=%22%23f0997b%22/%3E%3Cpath d=%22M48 200Q48 152 75 152 102 152 102 200Z%22 fill=%22%230f766e%22/%3E%3Ccircle cx=%22150%22 cy=%22124%22 r=%2216%22 fill=%22%23ed93b1%22/%3E%3Cpath d=%22M123 200Q123 146 150 146 177 146 177 200Z%22 fill=%22%237f77dd%22/%3E%3Ccircle cx=%22225%22 cy=%22132%22 r=%2216%22 fill=%22%23fac775%22/%3E%3Cpath d=%22M198 200Q198 154 225 154 252 154 252 200Z%22 fill=%22%23378add%22/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 18px center;
+  background-size: 300px auto;
+  padding-right: 340px;
+}
+@media (max-width: 760px) {
+  .tarjeta:has(> h1 + p) {
+    background-position: center bottom 14px;
+    background-size: 240px auto;
+    padding-right: 18px;
+    padding-bottom: 210px;
+  }
+}
