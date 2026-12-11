@@ -1,0 +1,71 @@
+Recorrido de DeUna, efectivo y reportes contra la copia local (docker compose), 6 de diciembre de 2026.
+Rama cambio-del-cliente, commit 7752d98.
+
+=== 1. DeUna: referencia unica y el pago queda por confirmar (criterio 1)
+comentario 14
+{"comentario_id":14,"referencia":"DEUNA-14-1796575889861908025","estado":"pendiente","medio":"deuna","monto":500,"vence":"2026-12-07T16:51:29.861908025Z"}
+  -> HTTP 202
+   el comentario sigue: aprobado  (debe ser aprobado)
+=== 2. Quien no es moderador no confirma (criterio 2)
+Tu rol no tiene permiso para esta acción
+  -> HTTP 403
+   sin comprobante, ni el moderador:
+el número de comprobante es obligatorio
+  -> HTTP 422
+=== 3. El moderador confirma con el comprobante (criterio 3)
+{"comentario_id":14,"referencia":"DEUNA-14-1796575889861908025","estado":"aprobado","medio":"deuna","monto":500,"vence":"2026-12-07T16:51:29.861908Z","comprobante":"DU-84930211"}
+  -> HTTP 200
+   el comentario quedo: destacado  (debe ser destacado)
+=== 4. Ya pagado, no se paga otra vez (criterio 4)
+el comentario debe estar aprobado antes de destacarlo con un pago
+  -> HTTP 409
+el comentario debe estar aprobado antes de destacarlo con un pago
+  -> HTTP 409
+=== 5. Un pago DeUna vencido deja el comentario libre (criterios 5 y 6)
+comentario 15
+{"comentario_id":15,"referencia":"DEUNA-15-1796575891697961257","estado":"pendiente","medio":"deuna","monto":500,"vence":"2026-12-07T16:51:31.697961257Z"}
+  -> HTTP 202
+UPDATE 1
+   el moderador ya no puede confirmarlo:
+ese pago ya no está por confirmar
+  -> HTTP 409
+   y se puede pagar otra vez, con DeUna:
+{"comentario_id":15,"referencia":"DEUNA-15-1796575892592389170","estado":"pendiente","medio":"deuna","monto":500,"vence":"2026-12-07T16:51:32.59238917Z"}
+  -> HTTP 202
+=== 6. Efectivo: confirma el moderador sin comprobante (criterio 8)
+comentario 16
+{"comentario_id":16,"estado":"pendiente","medio":"efectivo","monto":500,"vence":"2026-12-06T18:51:33.250311987Z"}
+  -> HTTP 202
+{"comentario_id":16,"estado":"aprobado","medio":"efectivo","monto":500,"vence":"2026-12-06T18:51:33.250311Z"}
+  -> HTTP 200
+   el comentario quedo: destacado  (debe ser destacado)
+=== 7. Cancelar con el pago por confirmar anula el pago (criterio 9)
+comentario 17
+{"comentario_id":17,"referencia":"DEUNA-17-1796575894131177623","estado":"pendiente","medio":"deuna","monto":500,"vence":"2026-12-07T16:51:34.131177623Z"}
+  -> HTTP 202
+   cancelar (DELETE) -> HTTP 204
+   si despues llega la confirmacion:
+ese pago ya no está por confirmar
+  -> HTTP 409
+=== 8. Reporte de GraphQL con el medio de pago (criterio 7)
+   moderador:
+{"data":{"pagosPorMedio":[{"medio":"deuna","total":4,"aprobados":1},{"medio":"efectivo","total":1,"aprobados":1},{"medio":"tarjeta","total":6,"aprobados":3}]}}
+  -> HTTP 200
+   miembro (debe ser 403):
+{"errors":[{"message":"403: solo el moderador puede ver los reportes","path":["pagosPorMedio"]}],"data":null}
+  -> HTTP 403
+=== 9. Lo que quedo en la base
+ id | comentario_id |  medio   |  estado   | vence | comprobante 
+----+---------------+----------+-----------+-------+-------------
+  1 |             9 | tarjeta  | pendiente | f     | 
+  2 |            10 | tarjeta  | pendiente | f     | 
+  3 |            11 | tarjeta  | aprobado  | f     | 
+  4 |            12 | tarjeta  | rechazado | f     | 
+  5 |            12 | tarjeta  | aprobado  | f     | 
+  6 |            13 | tarjeta  | aprobado  | f     | 
+  7 |            14 | deuna    | aprobado  | t     | DU-84930211
+  8 |            15 | deuna    | vencido   | t     | 
+  9 |            15 | deuna    | pendiente | t     | 
+ 10 |            16 | efectivo | aprobado  | t     | 
+ 11 |            17 | deuna    | anulado   | t     | 
+(11 rows)

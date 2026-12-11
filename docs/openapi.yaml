@@ -285,6 +285,141 @@ paths:
         '403': { $ref: '#/components/responses/SinPermiso' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
         '422': { $ref: '#/components/responses/Invalido' }
+  /comentarios/{id}/pago-deuna:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Pagos]
+      operationId: pagarConDeUna
+      summary: Pagar con DeUna para destacar un comentario aprobado (solo su autor)
+      description: |
+        Es simulado: no hay dinero real ni conexión con el banco. La API responde con una
+        referencia única (el texto del código de pago) y el pago queda `pendiente`; el
+        comentario no cambia de estado todavía. La persona transfiere desde su celular y el
+        moderador confirma con el número de comprobante en
+        `POST /comentarios/{id}/pago-deuna/confirmar`. Si nadie lo confirma en 24 horas, pasa
+        a `vencido` y el comentario queda libre para pagarse otra vez, con tarjeta o con DeUna.
+        Un comentario ya destacado, por cualquier medio, no se puede volver a pagar (409).
+        Si se cancela (se borra) el comentario mientras el pago está por confirmar, el pago
+        pasa a `anulado`.
+      responses:
+        '202':
+          description: Pago por DeUna registrado; falta que el moderador lo confirme
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagoDeUna' }
+              example:
+                comentario_id: 12
+                referencia: DEUNA-12-1796560000000000000
+                estado: pendiente
+                medio: deuna
+                monto: 500
+                vence: '2026-12-07T12:00:00-05:00'
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '503': { $ref: '#/components/responses/NoDisponible' }
+  /comentarios/{id}/pago-deuna/confirmar:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Pagos]
+      operationId: confirmarPagoDeUna
+      summary: Confirmar un pago por DeUna con el número de comprobante (solo moderador)
+      description: |
+        El comentario queda destacado, igual que con tarjeta, y su autor recibe el aviso por
+        WebSocket. Quien no es moderador recibe 403. Sin número de comprobante, 422. Si el pago
+        ya venció, se anuló (porque se canceló el comentario) o ya se resolvió, responde 409 y
+        el comentario no cambia.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmarDeUnaEntrada' }
+            example: { comprobante: 'DU-84930211' }
+      responses:
+        '200':
+          description: Pago confirmado; el comentario quedó destacado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagoDeUna' }
+              example:
+                comentario_id: 12
+                referencia: DEUNA-12-1796560000000000000
+                estado: aprobado
+                medio: deuna
+                monto: 500
+                vence: '2026-12-07T12:00:00-05:00'
+                comprobante: DU-84930211
+        '400': { $ref: '#/components/responses/JsonInvalido' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Invalido' }
+        '503': { $ref: '#/components/responses/NoDisponible' }
+  /comentarios/{id}/pago-efectivo:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Pagos]
+      operationId: pagarEnEfectivo
+      summary: Pagar en efectivo, en el local, para destacar un comentario aprobado (solo su autor)
+      description: |
+        No hay cola ni comprobante. La API deja el pago `pendiente` con la hora en que
+        vence, 2 horas después. El moderador lo confirma en el local con
+        `POST /comentarios/{id}/pago-efectivo/confirmar`. Si nadie lo confirma en 2 horas,
+        pasa a `vencido` y el comentario queda libre para pagarse otra vez, con tarjeta o en
+        efectivo. Un comentario ya destacado, por cualquier medio, no se puede volver a pagar (409).
+        Si se cancela (se borra) el comentario mientras el pago está por confirmar, el pago pasa
+        a `anulado`.
+      responses:
+        '202':
+          description: Pago en efectivo registrado; falta que el moderador lo confirme
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagoEfectivo' }
+              example:
+                comentario_id: 12
+                estado: pendiente
+                medio: efectivo
+                monto: 500
+                vence: '2026-12-06T13:30:00-05:00'
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '503': { $ref: '#/components/responses/NoDisponible' }
+  /comentarios/{id}/pago-efectivo/confirmar:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Pagos]
+      operationId: confirmarPagoEfectivo
+      summary: Confirmar un pago en efectivo (solo moderador)
+      description: |
+        El moderador confirma el pago en efectivo sin número de comprobante. El comentario
+        queda destacado, igual que con tarjeta, y su autor recibe el aviso por WebSocket.
+        Quien no es moderador recibe 403. Si el pago ya venció, se anuló (porque se canceló el
+        comentario) o ya se resolvió, responde 409 y el comentario no cambia.
+      responses:
+        '200':
+          description: Pago confirmado; el comentario quedó destacado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagoEfectivo' }
+              example:
+                comentario_id: 12
+                estado: aprobado
+                medio: efectivo
+                monto: 500
+                vence: '2026-12-06T13:30:00-05:00'
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '503': { $ref: '#/components/responses/NoDisponible' }
   /comentarios/{id}/pago:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -373,8 +508,8 @@ paths:
       operationId: consultarReportes
       summary: Reportes del moderador (GraphQL, solo lectura)
       description: |
-        Dos consultas, solo para moderadores: `resumenPorEstado` (cuántos comentarios hay
-        en cada estado) y `topAutores` (quiénes participan más). El esquema completo está en
+        Tres consultas, solo para moderadores: `resumenPorEstado` (cuántos comentarios hay
+        en cada estado), `topAutores` (quiénes participan más) y `pagosPorMedio` (cuántos pagos hay con cada medio: tarjeta, efectivo o deuna). El esquema completo está en
         `docs/esquema.graphql`.
 
         Reglas: sin token, 401; con token de un miembro, 403 y sin datos; una consulta con
@@ -634,6 +769,46 @@ components:
       properties:
         categoria_id: { type: integer, description: El tema sugerido }
         texto: { type: string, description: Una redacción más clara; vacía si el borrador ya está bien }
+    ConfirmarDeUnaEntrada:
+      type: object
+      required: [comprobante]
+      properties:
+        comprobante: { type: string, example: DU-84930211 }
+    PagoDeUna:
+      type: object
+      required: [comentario_id, referencia, estado, medio, monto]
+      properties:
+        comentario_id: { type: integer, example: 12 }
+        referencia:
+          type: string
+          description: Código del pago, único; la persona lo usa al transferir
+          example: DEUNA-12-1796560000000000000
+        estado:
+          type: string
+          enum: [pendiente, aprobado, vencido, anulado]
+        medio: { type: string, enum: [deuna] }
+        monto: { type: integer, description: Centavos, example: 500 }
+        vence:
+          type: string
+          format: date-time
+          description: Hora límite para confirmarlo (24 horas después de pedirlo)
+        comprobante:
+          type: string
+          description: Número de comprobante, cuando ya lo confirmaron
+    PagoEfectivo:
+      type: object
+      required: [comentario_id, estado, medio, monto]
+      properties:
+        comentario_id: { type: integer, example: 12 }
+        estado:
+          type: string
+          enum: [pendiente, aprobado, vencido, anulado]
+        medio: { type: string, enum: [efectivo] }
+        monto: { type: integer, description: Centavos, example: 500 }
+        vence:
+          type: string
+          format: date-time
+          description: Hora límite para confirmarlo (2 horas después de pedirlo)
     PagoEntrada:
       type: object
       required: [tarjeta]
@@ -652,7 +827,7 @@ components:
         comentario_id: { type: integer }
         estado:
           type: string
-          enum: [pendiente, aprobado, rechazado]
+          enum: [pendiente, aprobado, rechazado, vencido, anulado]
         monto: { type: integer, description: 'Centavos, antes del cupón' }
         cupon: { type: string }
         monto_cobrado: { type: integer, description: Centavos que cobró el servicio de pagos (0 mientras está pendiente) }
